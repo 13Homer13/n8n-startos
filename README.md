@@ -12,7 +12,7 @@
 [n8n](https://github.com/n8n-io/n8n) is a workflow automation tool: you wire together triggers, apps, and code in a visual editor, and it runs them for you. This package runs it self-hosted against a local SQLite database, with telemetry off and a way back in if you lose the owner password.
 
 - **Upstream repo:** <https://github.com/n8n-io/n8n>
-- **Wrapper repo:** <https://github.com/Start9-Community/n8n-startos>
+- **Wrapper repo:** <https://github.com/Start9Labs/n8n-startos>
 
 ---
 
@@ -59,11 +59,13 @@ One volume, holding everything.
 | ------ | ----------- | ----------------------- |
 | `main` | `/data`     | n8n's whole user folder |
 
+Paths are relative to `/data`.
+
 | Path              | Written by  | Holds                                     |
 | ----------------- | ----------- | ----------------------------------------- |
 | `database.sqlite` | n8n         | Workflows, credentials, executions, users |
-| `config`          | n8n         | The encryption key                        |
-| `binaryData/`     | n8n         | Files that pass through workflows         |
+| `.n8n/config`     | n8n         | The encryption key                        |
+| `.n8n/storage/`   | n8n         | Workflow files, filesystem execution data, and chat attachments |
 | `config.json`     | The actions | The SMTP settings and the primary URL     |
 
 **The encryption key is the important file.** Every credential in the database is encrypted with it, and it is generated on first start — so the database alone is not enough to recover anything. Both live on this volume, which is what makes the backup sufficient and also what makes it sensitive.
@@ -215,7 +217,7 @@ architectures:
 subcontainers:
   - n8n-sub
 volumes:
-  main: /data # N8N_USER_FOLDER: database.sqlite, the encryption key, binaryData/
+  main: /data # database.sqlite, .n8n/config (encryption key), .n8n/storage/
 file_models:
   - config.json # SMTP and primaryUrl; n8n's own settings live in its database
 startos_managed_env_vars:
