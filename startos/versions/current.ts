@@ -1,4 +1,5 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
+import { configJson } from '../fileModels/config.json'
 
 export const current = VersionInfo.of({
   version: '3.4.1:0',
@@ -12,7 +13,7 @@ export const current = VersionInfo.of({
 
 **Breaking changes**
 
-- The **Chat** section is turned off. Your chats stay saved but are not shown.
+- n8n has deprecated the **Chat** section and removes it in n8n 4. It stays on after this update; turn it off with the **Disable Chat** action.
 - Code nodes can no longer call \`$evaluateExpression()\`. Evaluate the expression in a node field instead.
 - The Execute Sub-workflow node no longer loads sub-workflows from a local file or a URL. Save the sub-workflow in n8n, or paste its JSON into the node.
 
@@ -31,7 +32,7 @@ export const current = VersionInfo.of({
 
 **Cambios incompatibles**
 
-- La sección **Chat** queda desactivada. Sus chats se conservan, pero no se muestran.
+- n8n ha declarado obsoleta la sección **Chat** y la elimina en n8n 4. Sigue activada tras esta actualización; desactívela con la acción **Desactivar Chat**.
 - Los nodos Code ya no pueden llamar a \`$evaluateExpression()\`. Evalúe la expresión en un campo del nodo.
 - El nodo Execute Sub-workflow ya no carga subflujos desde un archivo local ni desde una URL. Guarde el subflujo en n8n o pegue su JSON en el nodo.
 
@@ -50,7 +51,7 @@ export const current = VersionInfo.of({
 
 **Inkompatible Änderungen**
 
-- Der Bereich **Chat** ist ausgeschaltet. Ihre Chats bleiben gespeichert, werden aber nicht angezeigt.
+- n8n hat den Bereich **Chat** als veraltet markiert und entfernt ihn in n8n 4. Nach diesem Update bleibt er eingeschaltet; schalten Sie ihn mit der Aktion **Chat deaktivieren** aus.
 - Code-Knoten können \`$evaluateExpression()\` nicht mehr aufrufen. Werten Sie den Ausdruck stattdessen in einem Knotenfeld aus.
 - Der Knoten Execute Sub-workflow lädt keine Sub-Workflows mehr aus einer lokalen Datei oder einer URL. Speichern Sie den Sub-Workflow in n8n oder fügen Sie sein JSON in den Knoten ein.
 
@@ -69,7 +70,7 @@ export const current = VersionInfo.of({
 
 **Zmiany niezgodne wstecz**
 
-- Sekcja **Chat** jest wyłączona. Twoje czaty pozostają zapisane, ale nie są wyświetlane.
+- n8n oznaczył sekcję **Chat** jako przestarzałą i usuwa ją w n8n 4. Po tej aktualizacji pozostaje włączona; wyłącz ją akcją **Wyłącz Chat**.
 - Węzły Code nie mogą już wywoływać \`$evaluateExpression()\`. Oblicz wyrażenie w polu węzła.
 - Węzeł Execute Sub-workflow nie wczytuje już podprzepływów z pliku lokalnego ani z adresu URL. Zapisz podprzepływ w n8n lub wklej jego JSON do węzła.
 
@@ -88,7 +89,7 @@ export const current = VersionInfo.of({
 
 **Changements incompatibles**
 
-- La section **Chat** est désactivée. Vos conversations restent enregistrées mais ne sont plus affichées.
+- n8n a déprécié la section **Chat** et la supprime dans n8n 4. Elle reste activée après cette mise à jour ; désactivez-la avec l'action **Désactiver le Chat**.
 - Les nœuds Code ne peuvent plus appeler \`$evaluateExpression()\`. Évaluez l’expression dans un champ du nœud.
 - Le nœud Execute Sub-workflow ne charge plus de sous-workflows depuis un fichier local ou une URL. Enregistrez le sous-workflow dans n8n ou collez son JSON dans le nœud.
 
@@ -100,7 +101,9 @@ export const current = VersionInfo.of({
 [Changements incompatibles](https://github.com/n8n-io/n8n/blob/n8n%403.4.1/packages/cli/BREAKING-CHANGES.md) · [Notes de version complètes](https://github.com/n8n-io/n8n/releases/tag/n8n%403.4.1)`,
   },
   migrations: {
-    up: async ({ effects }) => {},
+    up: async ({ effects }) => {
+      await configJson.merge(effects, { chatHub: true })
+    },
     down: IMPOSSIBLE,
   },
 })

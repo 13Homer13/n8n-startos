@@ -35,6 +35,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
     TZ: 'UTC',
   }
 
+  if (config?.chatHub) env.N8N_ENABLED_MODULES = 'chat-hub'
+
   // Without these, n8n builds its public links from N8N_PROTOCOL/N8N_HOST/
   // N8N_PORT — http://localhost:5678 behind the StartOS proxy.
   const url = await primaryUrl.bestUsable(effects).const()

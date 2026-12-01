@@ -66,7 +66,7 @@ Paths are relative to `/data`.
 | `database.sqlite` | n8n         | Workflows, credentials, executions, users |
 | `.n8n/config`     | n8n         | The encryption key                        |
 | `.n8n/storage/`   | n8n         | Workflow files, filesystem execution data, and chat attachments |
-| `config.json`     | The actions | The SMTP settings and the primary URL     |
+| `config.json`     | The actions | The SMTP settings, primary URL and Chat switch |
 
 **The encryption key is the important file.** Every credential in the database is encrypted with it, and it is generated on first start — so the database alone is not enough to recover anything. Both live on this volume, which is what makes the backup sufficient and also what makes it sensitive.
 
@@ -78,7 +78,7 @@ One model, and it covers only what StartOS contributes.
 | ------------- | ------ | ----------------------- | ----------- |
 | `config.json` | JSON   | Yes — `FileHelper.json` | The actions |
 
-It holds the SMTP configuration and the primary URL, nothing else: n8n's own settings live in its database and are edited in the interface.
+It holds the SMTP configuration, the primary URL and the Chat switch, nothing else: n8n's own settings live in its database and are edited in the interface.
 
 The model is seeded with SMTP disabled at install and merged on every later init, so a field added by a newer version picks up its default rather than being missing. `primaryUrl` is the user's choice from **Set Primary URL** and stays unset until one is made; nothing else writes it.
 
@@ -124,7 +124,7 @@ The daemon carries a generous grace period, because a first start initializes th
 
 ## Actions
 
-Three actions.
+Four actions.
 
 ### Set Primary URL
 
@@ -163,6 +163,15 @@ Generates a new password for the owner account and shows it once.
 - **It fails loudly rather than guessing.** If no owner row exists yet, or if it would update more than one, it aborts and says so instead of writing something the application might not understand.
 - **Runnable at any status**, including stopped.
 - **Asks for confirmation first**, since the current owner password stops working.
+
+### Enable Chat / Disable Chat
+
+Turns n8n's Chat section on or off; the label shows what running it will do.
+
+- **What it changes:** `chatHub` in the configuration. On, the package sets `N8N_ENABLED_MODULES=chat-hub`, which adds the module to n8n's defaults; off, the variable is unset and n8n 3 leaves Chat out.
+- **Default:** off on a fresh install, as upstream ships it. An update from n8n 2 turns it on, so existing users keep the section they had.
+- **Cost:** the service restarts, since the value becomes environment. Chats, agents and messages stay in the database either way.
+- **Asks for confirmation first.** n8n has deprecated Chat, logs a warning at startup while it is on, and removes it in n8n 4.
 
 ## Tasks
 
@@ -219,7 +228,7 @@ subcontainers:
 volumes:
   main: /data # database.sqlite, .n8n/config (encryption key), .n8n/storage/
 file_models:
-  - config.json # SMTP and primaryUrl; n8n's own settings live in its database
+  - config.json # SMTP, primaryUrl and chatHub; n8n's own settings live in its database
 startos_managed_env_vars:
   - N8N_USER_FOLDER
   - N8N_PORT
@@ -236,6 +245,7 @@ startos_managed_env_vars:
   - GENERIC_TIMEZONE
   - TZ
   - N8N_EMAIL_MODE # the N8N_SMTP_* block only when SMTP is configured
+  - N8N_ENABLED_MODULES # chat-hub, only while Chat is on
 dependencies: []
 interfaces:
   ui: { type: ui, port: 5678 } # n8n's own login; no gate added by StartOS
@@ -243,6 +253,7 @@ actions:
   - set-primary-url # drives N8N_WEBHOOK_URL / N8N_EDITOR_BASE_URL; restarts
   - manage-smtp
   - reset-owner-password # temp container, n8n's own bcrypt, no restart; confirms first
+  - toggle-chat # chatHub → N8N_ENABLED_MODULES=chat-hub; restarts; confirms first
 tasks:
   - { action: set-primary-url, severity: important } # while unset or unpublished
 health_checks:
