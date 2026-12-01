@@ -14,7 +14,7 @@ export const manifest = setupManifest({
   images: {
     n8n: {
       source: {
-        dockerBuild: { buildArgs: { IMAGE: 'n8nio/n8n:2.49.9' } },
+        dockerBuild: { buildArgs: { IMAGE: 'n8nio/n8n:3.4.1' } },
       },
       arch: ['x86_64', 'aarch64'],
     },

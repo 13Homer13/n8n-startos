@@ -27,6 +27,14 @@ const dict = {
   'Primary URL': 13,
   'Choose which of your n8n addresses n8n should treat as primary. It is used for the webhook URLs shown in the editor and registered with external services, and for the links in the emails n8n sends.': 14,
   'Choose the address n8n puts in webhook URLs and in the links of the emails it sends': 16,
+
+  // actions/toggleChat.ts
+  'Enable Chat': 17,
+  'Disable Chat': 18,
+  "n8n's Chat section is off. Run this action to turn it on.": 19,
+  "n8n's Chat section is on. Run this action to turn it off.": 20,
+  'n8n restarts, and the Chat section appears for every user. n8n has deprecated Chat and removes it in n8n 4.': 21,
+  'n8n restarts, and the Chat section disappears for every user. Saved chats are kept but not shown.': 22,
 } as const
 
 /**

@@ -4,6 +4,7 @@ import { sdk } from '../sdk'
 const shape = z.looseObject({
   primaryUrl: z.string().optional().catch(undefined),
   smtp: smtpShape,
+  chatHub: z.boolean().catch(false),
 })
 
 export const configJson = FileHelper.json(
