@@ -110,15 +110,22 @@ export const main = sdk.setupMain(async ({ effects }) => {
       ready: {
         display: i18n('Web Interface'),
         gracePeriod: 60_000,
-        fn: () =>
-          sdk.healthCheck.checkWebUrl(
-            effects,
-            `http://127.0.0.1:${uiPort}/healthz`,
-            {
-              successMessage: i18n('n8n is ready'),
-              errorMessage: i18n('n8n is not ready'),
-            },
-          ),
+        // checkWebUrl treats the readiness endpoint's 503 as success.
+        fn: async () => {
+          const ready = await fetch(
+            `http://127.0.0.1:${uiPort}/healthz/readiness`,
+            { signal: AbortSignal.timeout(1000) },
+          )
+            .then(async (response) => {
+              await response.text()
+              return response.ok
+            })
+            .catch(() => false)
+
+          return ready
+            ? { result: 'success', message: i18n('n8n is ready') }
+            : { result: 'failure', message: i18n('n8n is not ready') }
+        },
       },
       requires: ['chown'],
     })
