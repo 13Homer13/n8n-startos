@@ -35,7 +35,7 @@
 
 ## Image and Container Runtime
 
-One upstream image, built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`, and replaces its Node.js with the official 26.13.1 build (plus the `libatomic` it links), which carries the November 2026 Node.js security fixes. Both come out once upstream ships an image with a fixed store and Node.
+One upstream image, built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`. It comes out once upstream ships an image with a fixed store.
 
 | Property      | Value                      |
 | ------------- | -------------------------- |
@@ -185,11 +185,11 @@ One task, and it never holds the service.
 
 One check, on the only daemon.
 
-| Check     | Displayed as    | Method                    | Grace |
-| --------- | --------------- | ------------------------- | ----- |
-| `primary` | "Web Interface" | n8n's own health endpoint | 60s   |
+| Check     | Displayed as    | Method               | Grace |
+| --------- | --------------- | -------------------- | ----- |
+| `primary` | "Web Interface" | `/healthz/readiness` | 60s   |
 
-It queries the application rather than probing the port, so it reports that n8n is actually serving.
+The check passes only after n8n has opened and migrated its database and initialized the web interface.
 
 **It says nothing about workflows.** A failing trigger, an expired credential, or an execution erroring on every run all show a green check; those are visible in n8n's own executions list.
 
@@ -257,5 +257,5 @@ actions:
 tasks:
   - { action: set-primary-url, severity: important } # while unset or unpublished
 health_checks:
-  - primary # displayed "Web Interface"; queries /healthz, says nothing about workflows
+  - primary # displayed "Web Interface"; queries /healthz/readiness, says nothing about workflows
 ```
