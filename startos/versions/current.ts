@@ -6,21 +6,86 @@ const upstreamChangelogUrl =
 export const current = VersionInfo.of({
   version: '3.5.6:0',
   releaseNotes: {
-    en_US:
-      'Updated n8n to 3.5.6, a maintenance release with updated runtime components. The AI Assistant shows its prompt suggestions again in the n8n Chat views. Full notes: ' +
-      upstreamChangelogUrl,
-    es_ES:
-      'n8n actualizado a 3.5.6, una versión de mantenimiento con componentes de ejecución actualizados. El asistente de IA vuelve a mostrar sus sugerencias de instrucciones en las vistas de n8n Chat. Notas completas: ' +
-      upstreamChangelogUrl,
-    de_DE:
-      'n8n auf 3.5.6 aktualisiert, eine Wartungsversion mit aktualisierten Laufzeitkomponenten. Der KI-Assistent zeigt in den n8n-Chat-Ansichten wieder seine Prompt-Vorschläge an. Vollständige Hinweise: ' +
-      upstreamChangelogUrl,
-    pl_PL:
-      'Zaktualizowano n8n do wersji 3.5.6 – wydania serwisowego ze zaktualizowanymi komponentami środowiska uruchomieniowego. Asystent AI ponownie wyświetla sugestie promptów w widokach n8n Chat. Pełne informacje: ' +
-      upstreamChangelogUrl,
-    fr_FR:
-      "n8n mis à jour vers 3.5.6, une version de maintenance avec des composants d'exécution mis à jour. L'assistant IA affiche de nouveau ses suggestions de prompts dans les vues n8n Chat. Notes complètes : " +
-      upstreamChangelogUrl,
+    en_US: `Updated n8n to 3.5.6.
+
+**Features**
+
+- Agents support guardrails and human approval of tool calls.
+- Custom MCP servers get a tool editor with AI-generated or fixed inputs. There is a new Custom Model Endpoint node.
+- Postgres can list schemas and tables. MySQL table operations let you choose a database.
+
+**Fixes and changes**
+
+- The AI Assistant shows prompt suggestions again in n8n Chat.
+- Stopping a waiting workflow also stops its sub-workflows.
+- The OpenAI Chat Model node now defaults to \`gpt-6.1-terra\`.
+- StartOS reports n8n as ready only once it can serve requests.
+
+[Upstream changelog](${upstreamChangelogUrl})`,
+    es_ES: `n8n actualizado a 3.5.6.
+
+**Novedades**
+
+- Los agentes incorporan salvaguardas y aprobación humana de las llamadas a herramientas.
+- Los servidores MCP personalizados incorporan un editor de herramientas con entradas generadas por IA o valores fijos. También hay un nuevo nodo Custom Model Endpoint.
+- Postgres permite enumerar esquemas y tablas. Las operaciones de MySQL sobre tablas permiten elegir la base de datos.
+
+**Correcciones y cambios**
+
+- El asistente de IA vuelve a mostrar sugerencias de prompts en n8n Chat.
+- Al detener un flujo de trabajo en espera, también se detienen sus subflujos.
+- El nodo OpenAI Chat Model usa ahora \`gpt-6.1-terra\` de forma predeterminada.
+- StartOS solo marca n8n como listo cuando puede atender solicitudes.
+
+[Registro de cambios de n8n](${upstreamChangelogUrl})`,
+    de_DE: `n8n auf 3.5.6 aktualisiert.
+
+**Neue Funktionen**
+
+- Agenten unterstützen Schutzregeln und die manuelle Freigabe von Tool-Aufrufen.
+- Eigene MCP-Server erhalten einen Tool-Editor mit KI-generierten oder festen Eingaben. Der Knoten Custom Model Endpoint ist neu.
+- Postgres kann Schemas und Tabellen auflisten. Bei MySQL-Tabellenoperationen lässt sich die Datenbank auswählen.
+
+**Korrekturen und Änderungen**
+
+- Der KI-Assistent zeigt in n8n Chat wieder Prompt-Vorschläge an.
+- Beim Stoppen eines wartenden Workflows werden auch seine Unter-Workflows gestoppt.
+- Der Knoten OpenAI Chat Model verwendet jetzt standardmäßig \`gpt-6.1-terra\`.
+- StartOS meldet n8n erst als bereit, wenn der Dienst Anfragen annehmen kann.
+
+[Änderungsprotokoll von n8n](${upstreamChangelogUrl})`,
+    pl_PL: `Zaktualizowano n8n do wersji 3.5.6.
+
+**Nowe funkcje**
+
+- Agenci obsługują zabezpieczenia i ręczne zatwierdzanie wywołań narzędzi.
+- Własne serwery MCP zyskały edytor narzędzi z danymi wejściowymi generowanymi przez AI lub ze stałymi wartościami. Dodano węzeł Custom Model Endpoint.
+- Postgres może wyświetlać schematy i tabele. Operacje na tabelach MySQL pozwalają wybrać bazę danych.
+
+**Poprawki i zmiany**
+
+- Asystent AI ponownie wyświetla sugestie promptów w n8n Chat.
+- Zatrzymanie oczekującego przepływu pracy zatrzymuje też jego podprzepływy.
+- Węzeł OpenAI Chat Model domyślnie używa teraz \`gpt-6.1-terra\`.
+- StartOS zgłasza gotowość n8n dopiero, gdy usługa może obsługiwać żądania.
+
+[Lista zmian w n8n](${upstreamChangelogUrl})`,
+    fr_FR: `n8n mis à jour vers 3.5.6.
+
+**Nouveautés**
+
+- Les agents prennent en charge les garde-fous et l’approbation humaine des appels d’outils.
+- Les serveurs MCP personnalisés disposent d’un éditeur d’outils avec des entrées générées par l’IA ou des valeurs fixes. Le nœud Custom Model Endpoint fait son apparition.
+- Postgres peut lister les schémas et les tables. Les opérations sur les tables MySQL permettent de choisir la base de données.
+
+**Correctifs et changements**
+
+- L’assistant IA affiche de nouveau des suggestions de prompts dans n8n Chat.
+- Arrêter un workflow en attente arrête aussi ses sous-workflows.
+- Le nœud OpenAI Chat Model utilise désormais \`gpt-6.1-terra\` par défaut.
+- StartOS indique que n8n est prêt uniquement lorsqu’il peut traiter des requêtes.
+
+[Historique des changements de n8n](${upstreamChangelogUrl})`,
   },
   migrations: {
     up: async ({ effects }) => {},
