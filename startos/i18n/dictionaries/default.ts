@@ -36,20 +36,21 @@ const dict = {
   'n8n restarts, and the Chat section appears for every user. n8n has deprecated Chat and removes it in n8n 4.': 21,
   'n8n restarts, and the Chat section disappears for every user. Saved chats are kept but not shown.': 22,
 
-  // actions/connectModelServers.ts
-  'Connect Model Servers': 23,
-  'Let n8n use the models served by Strata, llama.cpp, vLLM, or Ollama on this server, with no address or API key to type.': 24,
-  'Model servers': 25,
-  'Model servers installed on this server. Checking one adds its credential to n8n; unchecking one removes it. A server must be running, with a model ready, when you connect it.': 26,
-  'No supported model server is installed. Install Strata, llama.cpp, vLLM, or Ollama first.': 27,
+  // actions/connectAiServices.ts
+  'Connect AI Services': 23,
+  'Let n8n use Strata, llama.cpp, vLLM, Ollama, or SearXNG on this server, with no address or API key to type.': 24,
+  Services: 25,
+  'Supported services installed on this server. Checking one adds its credential to n8n; unchecking one removes it. A service must be running when you connect it, and a model server needs a model ready.': 26,
+  'No supported service is installed. Install Strata, llama.cpp, vLLM, Ollama, or SearXNG first.': 27,
   '${title} is not installed.': 28,
   '${title} has not published its API key yet. Start it, run its API Key action if it has one, then run this again.': 29,
   '${title} is not reachable. Start it, wait until it is ready, then run this again.': 30,
   '${title} is not serving a model yet. Set one up in ${title}, then run this again.': 31,
-  'Model Servers Connected': 32,
-  'n8n applies this when it next starts; if it is running, it restarts now. Then add the model node shown for each server to a workflow and select its credential.': 33,
-  'Model Servers Disconnected': 34,
-  'n8n no longer uses a model server on this server.': 35,
+  'Services Connected': 32,
+  'n8n applies this when it next starts; if it is running, it restarts now. Then add the node shown for each service to a workflow and select its credential.': 33,
+  'Services Disconnected': 34,
+  'n8n no longer uses a service on this server.': 35,
+  'Web search': 36,
 } as const
 
 /**

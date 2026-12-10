@@ -18,9 +18,16 @@ import {
 } from 'vllm-startos/startos/utils'
 import { sdk } from './sdk'
 
+// From searxng-startos: `mainHostId`, `uiPort` and `dependentUsername`. Not
+// imported, because that package brings in tor-startos, which is on start-sdk 5
+// and does not typecheck against ours.
+const searxngHostId = 'main'
+const searxngPort = 80
+const searxngUsername = 'dependent'
+
 type ReadMode = 'const' | 'once'
 
-/** A model server the Connect Model Servers action can give n8n. */
+/** A service the Connect AI Services action can give n8n. */
 export type KnownBackend = {
   /** StartOS package id */
   id: string
@@ -31,17 +38,20 @@ export type KnownBackend = {
   internalPort: number
   /** Lowest version whose bridge address and key work the way we use them. */
   versionRange: string
+  /** The health check that says it can be used. */
+  healthCheck: string
   /**
    * `public`: requires the API key it publishes at
-   * `<id>:public/credentials.json`. `none`: takes no key.
+   * `<id>:public/credentials.json`. `optional`: uses that key if there is one.
+   * `none`: takes no key.
    */
-  keySource: 'public' | 'none'
+  keySource: 'public' | 'optional' | 'none'
   /**
    * Id of the n8n credential this package owns. Workflows refer to credentials
    * by id, so changing one breaks every workflow that uses it.
    */
   credentialId: string
-  credentialType: 'openAiApi' | 'ollamaApi'
+  credentialType: 'openAiApi' | 'ollamaApi' | 'searXngApi'
 }
 
 export const KNOWN_BACKENDS: readonly KnownBackend[] = [
@@ -52,6 +62,7 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     hostId: strataHostId,
     internalPort: strataPort,
     versionRange: '>=0.2.13:0',
+    healthCheck: 'primary',
     keySource: 'public',
     credentialId: 'startosStrata',
     credentialType: 'openAiApi',
@@ -64,6 +75,7 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     internalPort: llamaCppPort,
     // First release with the Bearer-gated API host and a published key.
     versionRange: '>=11960:1',
+    healthCheck: 'primary',
     keySource: 'public',
     credentialId: 'startosLlamaCpp',
     credentialType: 'openAiApi',
@@ -75,6 +87,7 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     hostId: vllmHostId,
     internalPort: vllmPort,
     versionRange: '>=0.23.1-rc.0:13',
+    healthCheck: 'primary',
     keySource: 'public',
     credentialId: 'startosVllm',
     credentialType: 'openAiApi',
@@ -86,9 +99,23 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     hostId: ollamaHostId,
     internalPort: ollamaPort,
     versionRange: '>=0.31.2:2',
+    healthCheck: 'primary',
     keySource: 'none',
     credentialId: 'startosOllama',
     credentialType: 'ollamaApi',
+  },
+  {
+    id: 'searxng',
+    title: 'SearXNG',
+    icon: 'https://raw.githubusercontent.com/Start9Labs/searxng-startos/master/icon.svg',
+    hostId: searxngHostId,
+    internalPort: searxngPort,
+    // First release serving the JSON results n8n reads.
+    versionRange: '>=2026.5.2:1',
+    healthCheck: 'searxng',
+    keySource: 'optional',
+    credentialId: 'startosSearxng',
+    credentialType: 'searXngApi',
   },
 ]
 
@@ -189,4 +216,23 @@ export async function discoverModels(
   return rows
     .filter((r) => typeof r?.id === 'string' && !r.alias_of)
     .map((r) => r.id)
+}
+
+/**
+ * The URL n8n searches SearXNG at. A password on SearXNG gates the bridge too,
+ * and n8n's credential has no field for a login, so the URL carries the one
+ * SearXNG publishes for dependents. Without a password it is ignored.
+ */
+export const searxngUrl = (address: string, key: string | null) =>
+  `http://${key ? `${searxngUsername}:${encodeURIComponent(key)}@` : ''}${address}`
+
+/** Throws unless SearXNG answers and accepts our login. */
+export async function checkSearxng(address: string, key: string | null) {
+  // fetch refuses a URL that carries a login.
+  const login = Buffer.from(`${searxngUsername}:${key}`).toString('base64')
+  const res = await fetch(`http://${address}/healthz`, {
+    headers: key ? { Authorization: `Basic ${login}` } : {},
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
 }

@@ -79,10 +79,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
     })
   }
 
-  // The credentials of the model servers Connect Model Servers connected.
+  // The credentials of the services Connect AI Services connected.
   const credentialSync = await planCredentialSync(
     effects,
-    config?.modelServers ?? [],
+    config?.connectedServices ?? [],
   )
 
   const n8nContainer = sdk.SubContainer.of(

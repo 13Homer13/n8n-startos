@@ -3,27 +3,40 @@ import { KNOWN_BACKENDS } from './backends'
 import { configJson } from './fileModels/config.json'
 import { sdk } from './sdk'
 
-const description = (title: string): T.LocaleString => ({
-  en_US: `Optional: local models through ${title}. Connect it with the Connect Model Servers action.`,
-  es_ES: `Opcional: modelos locales a través de ${title}. Conéctalo con la acción Conectar servidores de modelos.`,
-  de_DE: `Optional: lokale Modelle über ${title}. Verbinden Sie es mit der Aktion „Modellserver verbinden“.`,
-  pl_PL: `Opcjonalnie: lokalne modele przez ${title}. Połącz akcją Połącz serwery modeli.`,
-  fr_FR: `Optionnel : des modèles locaux via ${title}. Connectez-le avec l’action Connecter des serveurs de modèles.`,
+const modelServer = (title: string): T.LocaleString => ({
+  en_US: `Optional: local models through ${title}. Connect it with the Connect AI Services action.`,
+  es_ES: `Opcional: modelos locales a través de ${title}. Conéctalo con la acción Conectar servicios de IA.`,
+  de_DE: `Optional: lokale Modelle über ${title}. Verbinden Sie es mit der Aktion „KI-Dienste verbinden“.`,
+  pl_PL: `Opcjonalnie: lokalne modele przez ${title}. Połącz akcją Połącz usługi AI.`,
+  fr_FR: `Optionnel : des modèles locaux via ${title}. Connectez-le avec l’action Connecter des services d’IA.`,
 })
 
-// Each model server is a dependency only while Connect Model Servers has it
+const webSearch: T.LocaleString = {
+  en_US:
+    'Optional: web search. Connect it with the Connect AI Services action.',
+  es_ES:
+    'Opcional: búsqueda web. Conéctalo con la acción Conectar servicios de IA.',
+  de_DE:
+    'Optional: Websuche. Verbinden Sie es mit der Aktion „KI-Dienste verbinden“.',
+  pl_PL: 'Opcjonalnie: wyszukiwanie w sieci. Połącz akcją Połącz usługi AI.',
+  fr_FR:
+    'Optionnel : recherche web. Connectez-le avec l’action Connecter des services d’IA.',
+}
+
+// Each service is a dependency only while Connect AI Services has it
 // connected.
 const backend = <const Id extends string>(id: Id) => {
   const b = KNOWN_BACKENDS.find((k) => k.id === id)!
   return sdk.Dependency.optional(id, {
-    description: description(b.title),
+    description:
+      b.credentialType === 'searXngApi' ? webSearch : modelServer(b.title),
     metadata: { title: b.title, icon: b.icon },
     versionRange: b.versionRange,
     kind: 'running',
-    healthChecks: ['primary'],
+    healthChecks: [b.healthCheck],
     enabled: async ({ effects }) =>
       !!(await configJson
-        .read((c) => c.modelServers.includes(id))
+        .read((c) => c.connectedServices.includes(id))
         .const(effects)),
   })
 }
@@ -33,3 +46,4 @@ export const dependencies = sdk.Dependencies.of()
   .addDependency(backend('llama-cpp'))
   .addDependency(backend('vllm'))
   .addDependency(backend('ollama'))
+  .addDependency(backend('searxng'))

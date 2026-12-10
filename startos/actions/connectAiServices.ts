@@ -1,5 +1,6 @@
 import {
   bridgeAddress,
+  checkSearxng,
   credentialName,
   detectInstalled,
   discoverModels,
@@ -12,21 +13,27 @@ import { sdk } from '../sdk'
 
 const { InputSpec, Value } = sdk
 
+const nodeNames = {
+  openAiApi: 'OpenAI Chat Model',
+  ollamaApi: 'Ollama Chat Model',
+  searXngApi: 'SearXNG',
+}
+
 const connectedIds = async () =>
-  (await configJson.read((c) => c.modelServers).once()) ?? []
+  (await configJson.read((c) => c.connectedServices).once()) ?? []
 
 const inputSpec = InputSpec.of({
   servers: Value.dynamicMultiselect(async ({ effects }) => {
     const installed = await detectInstalled(effects)
     const connected = await connectedIds()
     return {
-      name: i18n('Model servers'),
+      name: i18n('Services'),
       description: installed.length
         ? i18n(
-            'Model servers installed on this server. Checking one adds its credential to n8n; unchecking one removes it. A server must be running, with a model ready, when you connect it.',
+            'Supported services installed on this server. Checking one adds its credential to n8n; unchecking one removes it. A service must be running when you connect it, and a model server needs a model ready.',
           )
         : i18n(
-            'No supported model server is installed. Install Strata, llama.cpp, vLLM, or Ollama first.',
+            'No supported service is installed. Install Strata, llama.cpp, vLLM, Ollama, or SearXNG first.',
           ),
       values: Object.fromEntries(installed.map((b) => [b.id, b.title])),
       // Every default must be one of the values.
@@ -37,13 +44,13 @@ const inputSpec = InputSpec.of({
   }),
 })
 
-export const connectModelServers = sdk.Action.withInput(
-  'connect-model-servers',
+export const connectAiServices = sdk.Action.withInput(
+  'connect-ai-services',
 
   {
-    name: i18n('Connect Model Servers'),
+    name: i18n('Connect AI Services'),
     description: i18n(
-      'Let n8n use the models served by Strata, llama.cpp, vLLM, or Ollama on this server, with no address or API key to type.',
+      'Let n8n use Strata, llama.cpp, vLLM, Ollama, or SearXNG on this server, with no address or API key to type.',
     ),
     warning: null,
     allowedStatuses: 'any',
@@ -72,7 +79,7 @@ export const connectModelServers = sdk.Action.withInput(
         throw new Error(i18n('${title} is not installed.', { title }))
       }
       const key =
-        b.keySource === 'public'
+        b.keySource !== 'none'
           ? await readPublicApiKey(effects, b, address, 'once')
           : null
       if (b.keySource === 'public' && !key) {
@@ -83,7 +90,12 @@ export const connectModelServers = sdk.Action.withInput(
           ),
         )
       }
-      const models = await discoverModels(address, key).catch(() => {
+      const isSearch = b.credentialType === 'searXngApi'
+      const models = await (
+        isSearch
+          ? checkSearxng(address, key).then(() => [])
+          : discoverModels(address, key)
+      ).catch(() => {
         throw new Error(
           i18n(
             '${title} is not reachable. Start it, wait until it is ready, then run this again.',
@@ -91,7 +103,7 @@ export const connectModelServers = sdk.Action.withInput(
           ),
         )
       })
-      if (!models.length) {
+      if (!isSearch && !models.length) {
         throw new Error(
           i18n(
             '${title} is not serving a model yet. Set one up in ${title}, then run this again.',
@@ -102,11 +114,9 @@ export const connectModelServers = sdk.Action.withInput(
       results.push({
         type: 'single' as const,
         name: credentialName(b),
-        description:
-          b.credentialType === 'ollamaApi'
-            ? 'Ollama Chat Model'
-            : 'OpenAI Chat Model',
-        value: models.join(', '),
+        // The name of the n8n node that uses it.
+        description: nodeNames[b.credentialType],
+        value: isSearch ? i18n('Web search') : models.join(', '),
         masked: false,
         copyable: false,
         qr: false,
@@ -115,22 +125,22 @@ export const connectModelServers = sdk.Action.withInput(
     }
 
     await configJson.merge(effects, {
-      modelServers: chosen.map((b) => b.id),
+      connectedServices: chosen.map((b) => b.id),
     })
 
     if (!results.length) {
       return {
         version: '1' as const,
-        title: i18n('Model Servers Disconnected'),
-        message: i18n('n8n no longer uses a model server on this server.'),
+        title: i18n('Services Disconnected'),
+        message: i18n('n8n no longer uses a service on this server.'),
         result: null,
       }
     }
     return {
       version: '1' as const,
-      title: i18n('Model Servers Connected'),
+      title: i18n('Services Connected'),
       message: i18n(
-        'n8n applies this when it next starts; if it is running, it restarts now. Then add the model node shown for each server to a workflow and select its credential.',
+        'n8n applies this when it next starts; if it is running, it restarts now. Then add the node shown for each service to a workflow and select its credential.',
       ),
       result: { type: 'group' as const, value: results },
     }

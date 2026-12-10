@@ -4,8 +4,8 @@ import { sdk } from '../sdk'
 const shape = z.looseObject({
   primaryUrl: z.string().optional().catch(undefined),
   smtp: smtpShape,
-  // Package ids of the servers Connect Model Servers connected.
-  modelServers: z.array(z.string()).catch([]),
+  // Package ids of the services Connect AI Services connected.
+  connectedServices: z.array(z.string()).catch([]),
   chatHub: z.boolean().catch(false),
 })
 

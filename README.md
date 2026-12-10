@@ -47,7 +47,7 @@ One upstream image, built through the root `Dockerfile`: a temporary layer that 
 | ------------ | ---------------------------------------- |
 | `n8n-sub`    | The only daemon — the one to `attach` to |
 
-Two oneshots run first, in order. `chown`: the volume arrives owned by root, and the image runs the application as an unprivileged user that has to own its own data directory. `sync-credentials`: brings the credentials of connected model servers up to date (see [Dependencies](#dependencies)); it always exits successfully, so it cannot keep n8n from starting.
+Two oneshots run first, in order. `chown`: the volume arrives owned by root, and the image runs the application as an unprivileged user that has to own its own data directory. `sync-credentials`: brings the credentials of connected services up to date (see [Dependencies](#dependencies)); it always exits successfully, so it cannot keep n8n from starting.
 
 **n8n is not open source.** It ships under the Sustainable Use License, which permits self-hosting for internal business purposes but is not an OSI licence — worth knowing before building a product on top of it.
 
@@ -58,7 +58,7 @@ Two volumes. `main` holds everything n8n has; `startos` is only a place to mount
 | Volume | Mount Point | Purpose                 |
 | ------ | ----------- | ----------------------- |
 | `main` | `/data`     | n8n's whole user folder |
-| `startos` | not mounted in the container | `<package>-public/`: the read-only `public` volumes of connected model servers |
+| `startos` | not mounted in the container | `<package>-public/`: the read-only `public` volumes of connected services |
 
 Paths below are relative to `/data`, on `main`.
 
@@ -67,7 +67,7 @@ Paths below are relative to `/data`, on `main`.
 | `database.sqlite` | n8n         | Workflows, credentials, executions, users |
 | `.n8n/config`     | n8n         | The encryption key                        |
 | `.n8n/storage/`   | n8n         | Workflow files, filesystem execution data, and chat attachments |
-| `config.json`     | The actions | The SMTP settings, primary URL, Chat switch and connected model servers |
+| `config.json`     | The actions | The SMTP settings, primary URL, Chat switch and connected services |
 
 **The encryption key is the important file.** Every credential in the database is encrypted with it, and it is generated on first start — so the database alone is not enough to recover anything. Both live on `main`, which is what makes the backup sufficient and also what makes it sensitive.
 
@@ -79,7 +79,7 @@ One model, and it covers only what StartOS contributes.
 | ------------- | ------ | ----------------------- | ----------- |
 | `config.json` | JSON   | Yes — `FileHelper.json` | The actions |
 
-It holds the SMTP configuration, the primary URL, the Chat switch and `modelServers` (the package ids of the connected model servers, never their addresses or keys), nothing else: n8n's own settings live in its database and are edited in the interface.
+It holds the SMTP configuration, the primary URL, the Chat switch and `connectedServices` (the package ids of the connected services, never their addresses or keys), nothing else: n8n's own settings live in its database and are edited in the interface.
 
 The model is seeded with SMTP disabled at install and merged on every later init, so a field added by a newer version picks up its default rather than being missing. `primaryUrl` is the user's choice from **Set Primary URL** and stays unset until one is made; nothing else writes it.
 
@@ -87,7 +87,7 @@ The model is seeded with SMTP disabled at install and merged on every later init
 
 ## Dependencies
 
-Four, all optional: Strata, llama.cpp, vLLM and Ollama. Each is a `running` dependency only while **Connect Model Servers** has it connected; n8n installs, starts and works with none of them.
+Five, all optional: Strata, llama.cpp, vLLM, Ollama and SearXNG. Each is a `running` dependency only while **Connect AI Services** has it connected; n8n installs, starts and works with none of them.
 
 | Package     | Credential id     | n8n name              | Type        | Base URL             | Key from                         |
 | ----------- | ----------------- | --------------------- | ----------- | -------------------- | -------------------------------- |
@@ -95,10 +95,12 @@ Four, all optional: Strata, llama.cpp, vLLM and Ollama. Each is a `running` depe
 | `llama-cpp` | `startosLlamaCpp` | `llama.cpp (StartOS)` | `openAiApi` | `http://<bridge>/v1` | `llama-cpp:public/credentials.json` |
 | `vllm`      | `startosVllm`     | `vLLM (StartOS)`      | `openAiApi` | `http://<bridge>/v1` | `vllm:public/credentials.json`   |
 | `ollama`    | `startosOllama`   | `Ollama (StartOS)`    | `ollamaApi` | `http://<bridge>`    | none                             |
+| `searxng`   | `startosSearxng`  | `SearXNG (StartOS)`   | `searXngApi` | `http://[dependent:<key>@]<bridge>` | `searxng:public/credentials.json`, if present |
 
 **n8n reads credentials only from its own encrypted database, so that is where they go.** At every start the `sync-credentials` oneshot runs n8n's `import:credentials` in the container, which encrypts them and, because the ids are fixed, overwrites rather than duplicates. They belong to the owner account's personal project. The alternative, `CREDENTIALS_OVERWRITE_DATA`, applies to every credential of a type and would break a user's real OpenAI credential.
 
-- **The package owns these four ids and no others.** An edit or rename of one is undone at the next start.
+- **SearXNG's URL carries a login.** A password on SearXNG gates the bridge too, so the URL includes the one it publishes for dependents. n8n's SearXNG credential has no other place for it, and shows the URL unmasked to whoever can open the credential.
+- **The package owns these five ids and no others.** An edit or rename of one is undone at the next start.
 - **Disconnected:** the credential is deleted. A workflow using it fails until the server is connected again, which restores the same id.
 - **Connected, but uninstalled or without a key:** nothing is written, and an existing credential is left as it was.
 - **Address or key change:** `main` watches both, so n8n restarts once and the credential is updated.
@@ -157,12 +159,12 @@ Chooses which of the published addresses n8n treats as its own.
 
 **What does go stale is a copy of the old URL held somewhere else.** A URL handed to GitHub or Stripe last month is a string in that service's configuration; changing the primary URL changes what n8n shows from then on, and the external side has to be updated by hand.
 
-### Connect Model Servers
+### Connect AI Services
 
-Gives n8n a ready-made credential for each chosen model server on this server.
+Gives n8n a ready-made credential for each chosen model server, or SearXNG, on this server.
 
-- **What it changes:** `modelServers` in the configuration, and through it the dependencies and the credentials in [Dependencies](#dependencies).
-- **Before saving**, it checks that each chosen server has an address and a key and lists at least one model. If any check fails, nothing changes.
+- **What it changes:** `connectedServices` in the configuration, and through it the dependencies and the credentials in [Dependencies](#dependencies).
+- **Before saving**, it checks that each chosen server has an address, a key if it needs one, and lists at least one model. SearXNG only has to answer. If any check fails, nothing changes.
 - **Only installed servers are offered.** Running it while a connected server is uninstalled disconnects that server.
 - **Cost:** the service restarts. If it is stopped, the change applies at the next start.
 - **Repeat safety:** idempotent, and pre-filled with the current choice.
@@ -225,7 +227,7 @@ The check passes only after n8n has opened and migrated its database and initial
 
 The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`. `startos` is not copied. That is the database, the encryption key, and the binary data workflows have passed through.
 
-**The backup is equivalent to every credential n8n holds.** The credentials are encrypted in the database, the key that decrypts them is on the same volume, and the backup contains both — which is exactly what makes a restore work. That includes the keys of connected model servers, which n8n can only use from its database; after a restore, the first start replaces them with the current ones.
+**The backup is equivalent to every credential n8n holds.** The credentials are encrypted in the database, the key that decrypts them is on the same volume, and the backup contains both — which is exactly what makes a restore work. That includes the keys of connected services, which n8n can only use from its database; after a restore, the first start replaces them with the current ones.
 
 A restored instance comes back with the same workflows, the same credentials, the same users, and its execution history. Anything that depended on the old address — a webhook URL registered with an external service — has to be re-pointed, since the address is the server's rather than the backup's. If the restored choice is not one of the new server's addresses, n8n uses the preferred published address and the primary-URL task asks for another.
 
@@ -254,10 +256,10 @@ architectures:
 subcontainers:
   - n8n-sub
 volumes:
-  startos: not mounted # public volumes of connected model servers; not backed up
+  startos: not mounted # public volumes of connected services; not backed up
   main: /data # database.sqlite, .n8n/config (encryption key), .n8n/storage/
 file_models:
-  - config.json # SMTP, primaryUrl, chatHub and modelServers; n8n's own settings live in its database
+  - config.json # SMTP, primaryUrl, chatHub and connectedServices; n8n's own settings live in its database
 startos_managed_env_vars:
   - N8N_USER_FOLDER
   - N8N_PORT
@@ -280,11 +282,12 @@ dependencies: # all optional; enabled only while connected
   - llama-cpp
   - vllm
   - ollama
+  - searxng
 interfaces:
   ui: { type: ui, port: 5678 } # n8n's own login; no gate added by StartOS
 actions:
   - set-primary-url # drives N8N_WEBHOOK_URL / N8N_EDITOR_BASE_URL; restarts
-  - connect-model-servers # modelServers → credentials startosStrata, startosLlamaCpp, startosVllm, startosOllama; restarts
+  - connect-ai-services # connectedServices → credentials startosStrata, startosLlamaCpp, startosVllm, startosOllama, startosSearxng; restarts
   - manage-smtp
   - reset-owner-password # temp container, n8n's own bcrypt, no restart; confirms first
   - toggle-chat # chatHub → N8N_ENABLED_MODULES=chat-hub; restarts; confirms first

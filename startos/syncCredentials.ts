@@ -6,27 +6,35 @@ import {
   KNOWN_BACKENDS,
   KnownBackend,
   readPublicApiKey,
+  searxngUrl,
 } from './backends'
 
 const credentialData = (
   b: KnownBackend,
   address: string,
   key: string | null,
-) =>
-  b.credentialType === 'ollamaApi'
-    ? { baseUrl: `http://${address}`, apiKey: '' }
-    : {
+) => {
+  switch (b.credentialType) {
+    case 'ollamaApi':
+      return { baseUrl: `http://${address}`, apiKey: '' }
+    case 'searXngApi':
+      return { apiUrl: searxngUrl(address, key) }
+    case 'openAiApi':
+      return {
         apiKey: key ?? '',
         organizationId: '',
         url: `http://${address}/v1`,
         header: false,
       }
+  }
+}
 
 /**
  * What the oneshot should do to the credentials this package owns: import one
  * per connected server that can be reached, remove those of servers that are
- * not connected. A connected server with no address or key is in neither list,
- * so a credential it already has survives, along with how the user shared it.
+ * not connected. A connected server with no address, or without a key it needs,
+ * is in neither list, so a credential it already has survives, along with how
+ * the user shared it.
  */
 export async function planCredentialSync(
   effects: T.Effects,
@@ -46,7 +54,7 @@ export async function planCredentialSync(
       continue
     }
     const key =
-      b.keySource === 'public'
+      b.keySource !== 'none'
         ? await readPublicApiKey(effects, b, address, 'const')
         : null
     if (b.keySource === 'public' && !key) continue
@@ -76,7 +84,7 @@ const { remove, upsert } = JSON.parse(process.env.${SYNC_ENV})
 delete process.env.${SYNC_ENV}
 
 const attempt = (what, fn) => {
-  try { fn() } catch (e) { console.error('Model servers: could not ' + what + ': ' + e.message) }
+  try { fn() } catch (e) { console.error('AI services: could not ' + what + ': ' + e.message) }
 }
 
 const dbFile = process.env.DB_SQLITE_DATABASE
