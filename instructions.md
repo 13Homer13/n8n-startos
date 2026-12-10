@@ -48,10 +48,12 @@ If you run **Strata**, **llama.cpp**, **vLLM**, or **Ollama** on this server, n8
 
 1. Make sure the model server is running and has a model ready.
 2. In n8n's **Actions**, run **Connect Model Servers** and check the servers you want. n8n restarts.
-3. In a workflow, add an **OpenAI Chat Model** node (for Strata, llama.cpp, or vLLM) or an **Ollama Chat Model** node (for Ollama).
-4. Select the credential named after your server, such as **Strata (StartOS)**, then choose a model from the list.
+3. Create a workflow, add a **Chat Trigger**, then an **AI Agent** node after it.
+4. Click the **+** under the AI Agent's **Chat Model** and add an **OpenAI Chat Model** (for Strata, llama.cpp, or vLLM) or an **Ollama Chat Model** (for Ollama). Don't use the node called just **OpenAI**: it lacks the switch in step 6.
+5. Select the credential named after your server, such as **Strata (StartOS)**, then choose a model from the list.
+6. For llama.cpp, turn off **Use Responses API**, just below the model. Do the same for another server if the node reports an error.
 
-If an OpenAI Chat Model node reports an error, try turning off **Use Responses API** in that node.
+n8n's separate **Agents** page can use Strata, but not every server: chatting with llama.cpp there fails with "Type validation failed", and Ollama credentials are not offered. Use a workflow for those.
 
 n8n keeps these credentials up to date itself, so any change you make to them is undone at the next start. To remove one, run the action again and uncheck its server.
 

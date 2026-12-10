@@ -166,7 +166,8 @@ Gives n8n a ready-made credential for each chosen model server on this server.
 - **Only installed servers are offered.** Running it while a connected server is uninstalled disconnects that server.
 - **Cost:** the service restarts. If it is stopped, the change applies at the next start.
 - **Repeat safety:** idempotent, and pre-filled with the current choice.
-- **Responses API:** n8n's OpenAI Chat Model node has **Use Responses API** on by default, which calls `/v1/responses`. If a server does not support it, turn that off in the node.
+- **Responses API:** n8n's OpenAI Chat Model node has **Use Responses API** on by default, which calls `/v1/responses`. If a server does not fully support it, as llama.cpp does not, turn that off in the node. The plain **OpenAI** node has no such switch.
+- **n8n's Agents page** is not the AI Agent node. It always tries `/v1/responses` first and falls back to chat completions only if the route is missing. llama.cpp has the route but omits `created_at` and `model` from its first stream events, so chats there fail with `Type validation failed` ([llama.cpp #20607](https://github.com/ggml-org/llama.cpp/issues/20607)). The page has no Ollama provider. Use a workflow for both.
 
 ### Configure SMTP
 
