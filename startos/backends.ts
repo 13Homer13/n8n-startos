@@ -27,7 +27,7 @@ const searxngUsername = 'dependent'
 
 type ReadMode = 'const' | 'once'
 
-/** A service the Connect AI Services action can give n8n. */
+/** A service the Connect Local Services action can give n8n. */
 export type KnownBackend = {
   /** StartOS package id */
   id: string

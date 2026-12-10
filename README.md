@@ -87,7 +87,7 @@ The model is seeded with SMTP disabled at install and merged on every later init
 
 ## Dependencies
 
-Five, all optional: Strata, llama.cpp, vLLM, Ollama and SearXNG. Each is a `running` dependency only while **Connect AI Services** has it connected; n8n installs, starts and works with none of them.
+Five, all optional: Strata, llama.cpp, vLLM, Ollama and SearXNG. Each is a `running` dependency only while **Connect Local Services** has it connected; n8n installs, starts and works with none of them.
 
 | Package     | Credential id     | n8n name              | Type        | Base URL             | Key from                         |
 | ----------- | ----------------- | --------------------- | ----------- | -------------------- | -------------------------------- |
@@ -159,7 +159,7 @@ Chooses which of the published addresses n8n treats as its own.
 
 **What does go stale is a copy of the old URL held somewhere else.** A URL handed to GitHub or Stripe last month is a string in that service's configuration; changing the primary URL changes what n8n shows from then on, and the external side has to be updated by hand.
 
-### Connect AI Services
+### Connect Local Services
 
 Gives n8n a ready-made credential for each chosen model server, or SearXNG, on this server.
 
@@ -287,7 +287,7 @@ interfaces:
   ui: { type: ui, port: 5678 } # n8n's own login; no gate added by StartOS
 actions:
   - set-primary-url # drives N8N_WEBHOOK_URL / N8N_EDITOR_BASE_URL; restarts
-  - connect-ai-services # connectedServices → credentials startosStrata, startosLlamaCpp, startosVllm, startosOllama, startosSearxng; restarts
+  - connect-local-services # connectedServices → credentials startosStrata, startosLlamaCpp, startosVllm, startosOllama, startosSearxng; restarts
   - manage-smtp
   - reset-owner-password # temp container, n8n's own bcrypt, no restart; confirms first
   - toggle-chat # chatHub → N8N_ENABLED_MODULES=chat-hub; restarts; confirms first

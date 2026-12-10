@@ -84,7 +84,7 @@ const { remove, upsert } = JSON.parse(process.env.${SYNC_ENV})
 delete process.env.${SYNC_ENV}
 
 const attempt = (what, fn) => {
-  try { fn() } catch (e) { console.error('AI services: could not ' + what + ': ' + e.message) }
+  try { fn() } catch (e) { console.error('Local services: could not ' + what + ': ' + e.message) }
 }
 
 const dbFile = process.env.DB_SQLITE_DATABASE

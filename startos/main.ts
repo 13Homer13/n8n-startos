@@ -79,7 +79,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     })
   }
 
-  // The credentials of the services Connect AI Services connected.
+  // The credentials of the services Connect Local Services connected.
   const credentialSync = await planCredentialSync(
     effects,
     config?.connectedServices ?? [],

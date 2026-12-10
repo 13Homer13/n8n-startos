@@ -4,26 +4,27 @@ import { configJson } from './fileModels/config.json'
 import { sdk } from './sdk'
 
 const modelServer = (title: string): T.LocaleString => ({
-  en_US: `Optional: local models through ${title}. Connect it with the Connect AI Services action.`,
-  es_ES: `Opcional: modelos locales a través de ${title}. Conéctalo con la acción Conectar servicios de IA.`,
-  de_DE: `Optional: lokale Modelle über ${title}. Verbinden Sie es mit der Aktion „KI-Dienste verbinden“.`,
-  pl_PL: `Opcjonalnie: lokalne modele przez ${title}. Połącz akcją Połącz usługi AI.`,
-  fr_FR: `Optionnel : des modèles locaux via ${title}. Connectez-le avec l’action Connecter des services d’IA.`,
+  en_US: `Optional: local models through ${title}. Connect it with the Connect Local Services action.`,
+  es_ES: `Opcional: modelos locales a través de ${title}. Conéctalo con la acción Conectar servicios locales.`,
+  de_DE: `Optional: lokale Modelle über ${title}. Verbinden Sie es mit der Aktion „Lokale Dienste verbinden“.`,
+  pl_PL: `Opcjonalnie: lokalne modele przez ${title}. Połącz akcją Połącz usługi lokalne.`,
+  fr_FR: `Optionnel : des modèles locaux via ${title}. Connectez-le avec l’action Connecter des services locaux.`,
 })
 
 const webSearch: T.LocaleString = {
   en_US:
-    'Optional: web search. Connect it with the Connect AI Services action.',
+    'Optional: web search. Connect it with the Connect Local Services action.',
   es_ES:
-    'Opcional: búsqueda web. Conéctalo con la acción Conectar servicios de IA.',
+    'Opcional: búsqueda web. Conéctalo con la acción Conectar servicios locales.',
   de_DE:
-    'Optional: Websuche. Verbinden Sie es mit der Aktion „KI-Dienste verbinden“.',
-  pl_PL: 'Opcjonalnie: wyszukiwanie w sieci. Połącz akcją Połącz usługi AI.',
+    'Optional: Websuche. Verbinden Sie es mit der Aktion „Lokale Dienste verbinden“.',
+  pl_PL:
+    'Opcjonalnie: wyszukiwanie w sieci. Połącz akcją Połącz usługi lokalne.',
   fr_FR:
-    'Optionnel : recherche web. Connectez-le avec l’action Connecter des services d’IA.',
+    'Optionnel : recherche web. Connectez-le avec l’action Connecter des services locaux.',
 }
 
-// Each service is a dependency only while Connect AI Services has it
+// Each service is a dependency only while Connect Local Services has it
 // connected.
 const backend = <const Id extends string>(id: Id) => {
   const b = KNOWN_BACKENDS.find((k) => k.id === id)!

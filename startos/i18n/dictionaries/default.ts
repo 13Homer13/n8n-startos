@@ -36,8 +36,8 @@ const dict = {
   'n8n restarts, and the Chat section appears for every user. n8n has deprecated Chat and removes it in n8n 4.': 21,
   'n8n restarts, and the Chat section disappears for every user. Saved chats are kept but not shown.': 22,
 
-  // actions/connectAiServices.ts
-  'Connect AI Services': 23,
+  // actions/connectLocalServices.ts
+  'Connect Local Services': 23,
   'Let n8n use Strata, llama.cpp, vLLM, Ollama, or SearXNG on this server, with no address or API key to type.': 24,
   Services: 25,
   'Supported services installed on this server. Checking one adds its credential to n8n; unchecking one removes it. A service must be running when you connect it, and a model server needs a model ready.': 26,
@@ -51,6 +51,8 @@ const dict = {
   'Services Disconnected': 34,
   'n8n no longer uses a service on this server.': 35,
   'Web search': 36,
+  '${title} (AI model)': 37,
+  '${title} (web search)': 38,
 } as const
 
 /**

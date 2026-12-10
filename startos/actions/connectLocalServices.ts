@@ -35,7 +35,14 @@ const inputSpec = InputSpec.of({
         : i18n(
             'No supported service is installed. Install Strata, llama.cpp, vLLM, Ollama, or SearXNG first.',
           ),
-      values: Object.fromEntries(installed.map((b) => [b.id, b.title])),
+      values: Object.fromEntries(
+        installed.map((b) => [
+          b.id,
+          b.credentialType === 'searXngApi'
+            ? i18n('${title} (web search)', { title: b.title })
+            : i18n('${title} (AI model)', { title: b.title }),
+        ]),
+      ),
       // Every default must be one of the values.
       default: installed
         .map((b) => b.id)
@@ -44,11 +51,11 @@ const inputSpec = InputSpec.of({
   }),
 })
 
-export const connectAiServices = sdk.Action.withInput(
-  'connect-ai-services',
+export const connectLocalServices = sdk.Action.withInput(
+  'connect-local-services',
 
   {
-    name: i18n('Connect AI Services'),
+    name: i18n('Connect Local Services'),
     description: i18n(
       'Let n8n use Strata, llama.cpp, vLLM, Ollama, or SearXNG on this server, with no address or API key to type.',
     ),
