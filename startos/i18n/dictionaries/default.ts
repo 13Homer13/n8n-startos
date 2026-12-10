@@ -42,7 +42,7 @@ const dict = {
   Services: 25,
   'Supported services installed on this server. Checking one adds its credential to n8n; unchecking one removes it. A service must be running when you connect it, and a model server needs a model ready.': 26,
   'No supported service is installed. Install Strata, llama.cpp, vLLM, Ollama, or SearXNG first.': 27,
-  '${title} is not installed.': 28,
+  '${title} has no API address. Check that it is installed and configured.': 28,
   '${title} has not published its API key yet. Start it, run its API Key action if it has one, then run this again.': 29,
   '${title} is not reachable. Start it, wait until it is ready, then run this again.': 30,
   '${title} is not serving a model yet. Set one up in ${title}, then run this again.': 31,
@@ -53,6 +53,7 @@ const dict = {
   'Web search': 36,
   '${title} (AI model)': 37,
   '${title} (web search)': 38,
+  'SearXNG did not accept a JSON search. Enable JSON in its search formats, then try again.': 39,
 } as const
 
 /**

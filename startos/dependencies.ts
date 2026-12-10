@@ -1,5 +1,5 @@
-import { T } from '@start9labs/start-sdk'
-import { KNOWN_BACKENDS } from './backends'
+import { type Dependencies, T } from '@start9labs/start-sdk'
+import { KNOWN_BACKENDS, type KnownBackend } from './backends'
 import { configJson } from './fileModels/config.json'
 import { sdk } from './sdk'
 
@@ -26,9 +26,8 @@ const webSearch: T.LocaleString = {
 
 // Each service is a dependency only while Connect Local Services has it
 // connected.
-const backend = <const Id extends string>(id: Id) => {
-  const b = KNOWN_BACKENDS.find((k) => k.id === id)!
-  return sdk.Dependency.optional(id, {
+const backend = (b: KnownBackend) =>
+  sdk.Dependency.optional(b.id, {
     description:
       b.credentialType === 'searXngApi' ? webSearch : modelServer(b.title),
     metadata: { title: b.title, icon: b.icon },
@@ -37,14 +36,11 @@ const backend = <const Id extends string>(id: Id) => {
     healthChecks: [b.healthCheck],
     enabled: async ({ effects }) =>
       !!(await configJson
-        .read((c) => c.connectedServices.includes(id))
+        .read((c) => c.connectedServices.includes(b.id))
         .const(effects)),
   })
-}
 
-export const dependencies = sdk.Dependencies.of()
-  .addDependency(backend('strata'))
-  .addDependency(backend('llama-cpp'))
-  .addDependency(backend('vllm'))
-  .addDependency(backend('ollama'))
-  .addDependency(backend('searxng'))
+export const dependencies = KNOWN_BACKENDS.reduce<Dependencies<string>>(
+  (dependencies, b) => dependencies.addDependency(backend(b)),
+  sdk.Dependencies.of(),
+)

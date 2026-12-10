@@ -1,11 +1,11 @@
 import {
-  bridgeAddress,
-  checkSearxng,
   credentialName,
   detectInstalled,
   discoverModels,
   KNOWN_BACKENDS,
-  readPublicApiKey,
+  type KnownBackend,
+  readBackendConnection,
+  supportsSearxngJson,
 } from '../backends'
 import { configJson } from '../fileModels/config.json'
 import { i18n } from '../i18n'
@@ -19,13 +19,15 @@ const nodeNames = {
   searXngApi: 'SearXNG',
 }
 
-const connectedIds = async () =>
-  (await configJson.read((c) => c.connectedServices).once()) ?? []
+const connectedInstalledIds = async (installed: readonly KnownBackend[]) => {
+  const connected =
+    (await configJson.read((c) => c.connectedServices).once()) ?? []
+  return installed.map((b) => b.id).filter((id) => connected.includes(id))
+}
 
 const inputSpec = InputSpec.of({
   servers: Value.dynamicMultiselect(async ({ effects }) => {
     const installed = await detectInstalled(effects)
-    const connected = await connectedIds()
     return {
       name: i18n('Services'),
       description: installed.length
@@ -44,9 +46,7 @@ const inputSpec = InputSpec.of({
         ]),
       ),
       // Every default must be one of the values.
-      default: installed
-        .map((b) => b.id)
-        .filter((id) => connected.includes(id)),
+      default: await connectedInstalledIds(installed),
     }
   }),
 })
@@ -67,29 +67,25 @@ export const connectLocalServices = sdk.Action.withInput(
 
   inputSpec,
 
-  async ({ effects }) => {
-    const connected = await connectedIds()
-    return {
-      servers: (await detectInstalled(effects))
-        .map((b) => b.id)
-        .filter((id) => connected.includes(id)),
-    }
-  },
+  async ({ effects }) => ({
+    servers: await connectedInstalledIds(await detectInstalled(effects)),
+  }),
 
   async ({ effects, input }) => {
     const chosen = KNOWN_BACKENDS.filter((b) => input.servers.includes(b.id))
     const results = []
     for (const b of chosen) {
       const title = b.title
-      const address = await bridgeAddress(effects, b, 'once')
-      if (!address) {
-        throw new Error(i18n('${title} is not installed.', { title }))
-      }
-      const key =
-        b.keySource !== 'none'
-          ? await readPublicApiKey(effects, b, address, 'once')
-          : null
-      if (b.keySource === 'public' && !key) {
+      const connection = await readBackendConnection(effects, b, 'once')
+      if ('missing' in connection) {
+        if (connection.missing === 'address') {
+          throw new Error(
+            i18n(
+              '${title} has no API address. Check that it is installed and configured.',
+              { title },
+            ),
+          )
+        }
         throw new Error(
           i18n(
             '${title} has not published its API key yet. Start it, run its API Key action if it has one, then run this again.',
@@ -97,33 +93,42 @@ export const connectLocalServices = sdk.Action.withInput(
           ),
         )
       }
-      const isSearch = b.credentialType === 'searXngApi'
-      const models = await (
-        isSearch
-          ? checkSearxng(address, key).then(() => [])
-          : discoverModels(address, key)
-      ).catch(() => {
+      const { address, key } = connection
+      const unreachable = () => {
         throw new Error(
           i18n(
             '${title} is not reachable. Start it, wait until it is ready, then run this again.',
             { title },
           ),
         )
-      })
-      if (!isSearch && !models.length) {
-        throw new Error(
-          i18n(
-            '${title} is not serving a model yet. Set one up in ${title}, then run this again.',
-            { title },
-          ),
-        )
+      }
+      let value: string
+      if (b.credentialType === 'searXngApi') {
+        if (!(await supportsSearxngJson(address, key).catch(unreachable))) {
+          throw new Error(
+            i18n(
+              'SearXNG did not accept a JSON search. Enable JSON in its search formats, then try again.',
+            ),
+          )
+        }
+        value = i18n('Web search')
+      } else {
+        const models = await discoverModels(address, key).catch(unreachable)
+        if (!models.length) {
+          throw new Error(
+            i18n(
+              '${title} is not serving a model yet. Set one up in ${title}, then run this again.',
+              { title },
+            ),
+          )
+        }
+        value = models.join(', ')
       }
       results.push({
         type: 'single' as const,
         name: credentialName(b),
-        // The name of the n8n node that uses it.
         description: nodeNames[b.credentialType],
-        value: isSearch ? i18n('Web search') : models.join(', '),
+        value,
         masked: false,
         copyable: false,
         qr: false,

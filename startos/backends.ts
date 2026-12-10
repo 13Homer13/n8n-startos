@@ -27,10 +27,10 @@ export type KnownBackend = {
   healthCheck: string
   /**
    * `public`: requires the API key it publishes at
-   * `<id>:public/credentials.json`. `optional`: uses that key if there is one.
-   * `none`: takes no key.
+   * `<id>:public/credentials.json`. `if-published`: requires a key on releases
+   * that declare the volume. `none`: takes no key.
    */
-  keySource: 'public' | 'optional' | 'none'
+  keySource: 'public' | 'if-published' | 'none'
   /**
    * Id of the n8n credential this package owns. Workflows refer to credentials
    * by id, so changing one breaks every workflow that uses it.
@@ -71,7 +71,7 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     icon: 'https://raw.githubusercontent.com/Start9Labs/vllm-startos/master/icon.svg',
     hostId: 'api-multi',
     internalPort: 8000,
-    versionRange: '>=0.23.1-rc.0:13',
+    versionRange: '>=0.23.1-rc.0:2',
     healthCheck: 'primary',
     keySource: 'public',
     credentialId: 'startosVllm',
@@ -98,7 +98,7 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     // First release serving the JSON results n8n reads.
     versionRange: '>=2026.5.2:1',
     healthCheck: 'searxng',
-    keySource: 'optional',
+    keySource: 'if-published',
     credentialId: 'startosSearxng',
     credentialType: 'searXngApi',
   },
@@ -114,8 +114,7 @@ export async function detectInstalled(
   return KNOWN_BACKENDS.filter((b) => installed.has(b.id))
 }
 
-/** `<ip>:<port>` on the service bridge, or null while it isn't installed. */
-export const bridgeAddress = (
+const bridgeAddress = (
   effects: T.Effects,
   b: KnownBackend,
   mode: ReadMode,
@@ -136,27 +135,12 @@ const mountedFor = new Map<string, string>()
 
 export const forgetMount = (b: KnownBackend) => mountedFor.delete(b.id)
 
-/**
- * The API key a backend publishes, or null if there is none to read. Mounted
- * under the `startos` volume, which is not backed up.
- */
-export async function readPublicApiKey(
+async function readPublicApiKey(
   effects: T.Effects,
   b: KnownBackend,
   address: string,
   mode: ReadMode,
 ): Promise<string | null> {
-  const publishes = await sdk
-    .getServiceManifest(
-      effects,
-      b.id,
-      (m) => m?.volumes.includes('public') ?? false,
-    )
-    [mode]()
-  if (!publishes) {
-    forgetMount(b)
-    return null
-  }
   try {
     const location = sdk.volumes.startos.subpath(`${b.id}-public`)
     if (mountedFor.get(b.id) !== address) {
@@ -185,6 +169,42 @@ export async function readPublicApiKey(
   }
 }
 
+type BackendConnection =
+  | { address: string; key: string | null }
+  | { missing: 'address' }
+  | { missing: 'key'; address: string }
+
+/** The backend's current bridge address and any required dependent key. */
+export async function readBackendConnection(
+  effects: T.Effects,
+  b: KnownBackend,
+  mode: ReadMode,
+): Promise<BackendConnection> {
+  const address = await bridgeAddress(effects, b, mode)
+  if (!address) {
+    forgetMount(b)
+    return { missing: 'address' }
+  }
+  if (b.keySource === 'none') return { address, key: null }
+
+  const publishes = await sdk
+    .getServiceManifest(
+      effects,
+      b.id,
+      (m) => m?.volumes.includes('public') ?? false,
+    )
+    [mode]()
+  if (!publishes) {
+    forgetMount(b)
+    return b.keySource === 'if-published'
+      ? { address, key: null }
+      : { missing: 'key', address }
+  }
+
+  const key = await readPublicApiKey(effects, b, address, mode)
+  return key ? { address, key } : { missing: 'key', address }
+}
+
 /** The ids of the models a backend serves right now. */
 export async function discoverModels(
   address: string,
@@ -211,13 +231,18 @@ export async function discoverModels(
 export const searxngUrl = (address: string, key: string | null) =>
   `http://${key ? `${searxngUsername}:${encodeURIComponent(key)}@` : ''}${address}`
 
-/** Throws unless SearXNG answers and accepts our login. */
-export async function checkSearxng(address: string, key: string | null) {
-  // fetch refuses a URL that carries a login.
+/** Whether SearXNG accepts JSON search requests. */
+export async function supportsSearxngJson(address: string, key: string | null) {
   const login = Buffer.from(`${searxngUsername}:${key}`).toString('base64')
-  const res = await fetch(`http://${address}/healthz`, {
+  const res = await fetch(`http://${address}/search?format=json`, {
+    method: 'POST',
     headers: key ? { Authorization: `Basic ${login}` } : {},
+    redirect: 'error',
     signal: AbortSignal.timeout(10_000),
   })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  if (res.status === 403) return false
+  // An empty query checks the format without contacting search engines.
+  if (res.status !== 400) throw new Error(`HTTP ${res.status}`)
+  const body = (await res.json()) as { error?: unknown } | null
+  return typeof body?.error === 'string'
 }

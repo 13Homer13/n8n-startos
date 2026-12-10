@@ -100,10 +100,11 @@ Five, all optional: Strata, llama.cpp, vLLM, Ollama and SearXNG. Each is a `runn
 **n8n reads credentials only from its own encrypted database, so that is where they go.** At every start the `sync-credentials` oneshot runs n8n's `import:credentials` in the container, which encrypts them and, because the ids are fixed, overwrites rather than duplicates. They belong to the owner account's personal project. The alternative, `CREDENTIALS_OVERWRITE_DATA`, applies to every credential of a type and would break a user's real OpenAI credential.
 
 - **SearXNG's URL carries a login.** A password on SearXNG gates the bridge too, so the URL includes the one it publishes for dependents. n8n's SearXNG credential has no other place for it, and shows the URL unmasked to whoever can open the credential.
-- **The package owns these five ids and no others.** An edit or rename of one is undone at the next start.
-- **Disconnected:** the credential is deleted. A workflow using it fails until the server is connected again, which restores the same id.
-- **Connected, but uninstalled or without a key:** nothing is written, and an existing credential is left as it was.
-- **Address or key change:** `main` watches both, so n8n restarts once and the credential is updated.
+- **The package owns these five id/type pairs.** An edit or rename of one is undone at the next start. It skips an id used by a different credential type and logs the conflict.
+- **Disconnected:** the credential is deleted. Reconnecting recreates the same id. Share it again if workflows outside the owner's project need it.
+- **No bridge address:** the selection stays saved, but the credential is removed. A released port may now belong to a different service. When the connection is available again, n8n recreates the same id; any project sharing must be added again.
+- **Bridge address present but required key missing:** an existing credential keeps its sharing, but gets the current bridge address without the old key. The package waits for the key before creating a new credential.
+- **Address or key change:** `main` watches both, so n8n restarts once and reconciles the credentials.
 - **Cost:** with a server connected, each start runs the n8n command line once before n8n itself. After an n8n update, that run is the one that migrates the database.
 
 **Most workflows reach the internet**, since automating an external service means talking to it.
@@ -164,7 +165,7 @@ Chooses which of the published addresses n8n treats as its own.
 Gives n8n a ready-made credential for each chosen model server, or SearXNG, on this server.
 
 - **What it changes:** `connectedServices` in the configuration, and through it the dependencies and the credentials in [Dependencies](#dependencies).
-- **Before saving**, it checks that each chosen server has an address, a key if it needs one, and lists at least one model. SearXNG only has to answer. If any check fails, nothing changes.
+- **Before saving**, it checks that each chosen server has an address and any required key. Model servers must list a model; SearXNG must accept JSON on `/search`. If any check fails, the selection and credentials stay unchanged.
 - **Only installed servers are offered.** Running it while a connected server is uninstalled disconnects that server.
 - **Cost:** the service restarts. If it is stopped, the change applies at the next start.
 - **Repeat safety:** idempotent, and pre-filled with the current choice.
@@ -227,7 +228,7 @@ The check passes only after n8n has opened and migrated its database and initial
 
 The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`. `startos` is not copied. That is the database, the encryption key, and the binary data workflows have passed through.
 
-**The backup is equivalent to every credential n8n holds.** The credentials are encrypted in the database, the key that decrypts them is on the same volume, and the backup contains both — which is exactly what makes a restore work. That includes the keys of connected services, which n8n can only use from its database; after a restore, the first start replaces them with the current ones.
+**The backup is equivalent to every credential n8n holds.** The credentials are encrypted in the database, the key that decrypts them is on the same volume, and the backup contains both — which is exactly what makes a restore work. That includes the keys of connected services. After a restore, the first start reconciles them using the current addresses and keys.
 
 A restored instance comes back with the same workflows, the same credentials, the same users, and its execution history. Anything that depended on the old address — a webhook URL registered with an external service — has to be re-pointed, since the address is the server's rather than the backup's. If the restored choice is not one of the new server's addresses, n8n uses the preferred published address and the primary-URL task asks for another.
 

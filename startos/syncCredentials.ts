@@ -1,11 +1,10 @@
 import { T } from '@start9labs/start-sdk'
 import {
-  bridgeAddress,
   credentialName,
   forgetMount,
   KNOWN_BACKENDS,
   KnownBackend,
-  readPublicApiKey,
+  readBackendConnection,
   searxngUrl,
 } from './backends'
 
@@ -29,40 +28,41 @@ const credentialData = (
   }
 }
 
-/**
- * What the oneshot should do to the credentials this package owns: import one
- * per connected server that can be reached, remove those of servers that are
- * not connected. A connected server with no address, or without a key it needs,
- * is in neither list, so a credential it already has survives, along with how
- * the user shared it.
- */
+/** Reconciles managed credentials without changing the saved service selection. */
 export async function planCredentialSync(
   effects: T.Effects,
   connected: readonly string[],
 ) {
   const remove: { id: string; type: string }[] = []
-  const upsert: { id: string; name: string; type: string; data: object }[] = []
+  const upsert: {
+    id: string
+    name: string
+    type: string
+    data: object
+    existingOnly: boolean
+  }[] = []
   for (const b of KNOWN_BACKENDS) {
-    if (!connected.includes(b.id)) {
-      forgetMount(b)
-      remove.push({ id: b.credentialId, type: b.credentialType })
+    const selected = connected.includes(b.id)
+    if (!selected) forgetMount(b)
+    const connection = selected
+      ? await readBackendConnection(effects, b, 'const')
+      : null
+    const row = { id: b.credentialId, type: b.credentialType }
+    if (!connection || !('address' in connection)) {
+      // A released bridge port can belong to another service.
+      remove.push(row)
       continue
     }
-    const address = await bridgeAddress(effects, b, 'const')
-    if (!address) {
-      forgetMount(b)
-      continue
-    }
-    const key =
-      b.keySource !== 'none'
-        ? await readPublicApiKey(effects, b, address, 'const')
-        : null
-    if (b.keySource === 'public' && !key) continue
+    const missingKey = 'missing' in connection
     upsert.push({
-      id: b.credentialId,
+      ...row,
       name: credentialName(b),
-      type: b.credentialType,
-      data: credentialData(b, address, key),
+      data: credentialData(
+        b,
+        connection.address,
+        missingKey ? null : connection.key,
+      ),
+      existingOnly: missingKey,
     })
   }
   return JSON.stringify({ remove, upsert })
@@ -84,25 +84,37 @@ const { remove, upsert } = JSON.parse(process.env.${SYNC_ENV})
 delete process.env.${SYNC_ENV}
 
 const attempt = (what, fn) => {
-  try { fn() } catch (e) { console.error('Local services: could not ' + what + ': ' + e.message) }
+  try { return fn() } catch (e) { console.error('Local services: could not ' + what + ': ' + e.message) }
 }
 
 const dbFile = process.env.DB_SQLITE_DATABASE
-if (remove.length && fs.existsSync(dbFile)) attempt('remove old credentials', () => {
+const storedTypes = fs.existsSync(dbFile) ? attempt('reconcile credential rows', () => {
   const { DatabaseSync } = require('node:sqlite')
   const db = new DatabaseSync(dbFile)
   try {
     db.exec('PRAGMA busy_timeout=8000; PRAGMA foreign_keys=ON')
+    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'credentials_entity'").get()) return new Map()
     const del = db.prepare('DELETE FROM credentials_entity WHERE id = ? AND type = ?')
     for (const { id, type } of remove) del.run(id, type)
+    const existing = db.prepare('SELECT type FROM credentials_entity WHERE id = ?')
+    return new Map(upsert.map(({ id }) => [id, existing.get(id)?.type]))
   } finally { db.close() }
-})
+}) : new Map()
 
-if (upsert.length) attempt('import credentials', () => {
+// The n8n importer overwrites by id alone.
+const imports = storedTypes ? upsert.flatMap(({ existingOnly, ...credential }) => {
+  const type = storedTypes.get(credential.id)
+  if (type === undefined) return existingOnly ? [] : [credential]
+  if (type === credential.type) return [credential]
+  console.warn('Local services: credential id ' + credential.id + ' is in use by a different credential type')
+  return []
+}) : []
+
+if (imports.length) attempt('import credentials', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-'))
   try {
     const file = path.join(dir, 'credentials.json')
-    fs.writeFileSync(file, JSON.stringify(upsert), { mode: 0o600 })
+    fs.writeFileSync(file, JSON.stringify(imports), { mode: 0o600 })
     const res = spawnSync('n8n', ['import:credentials', '--input=' + file], {
       stdio: ['ignore', 'inherit', 'inherit'],
       timeout: 600000,

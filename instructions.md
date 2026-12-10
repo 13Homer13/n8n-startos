@@ -55,13 +55,13 @@ If you run **Strata**, **llama.cpp**, **vLLM**, or **Ollama** on this server, n8
 
 n8n's separate **Agents** page can use Strata, but not every server: chatting with llama.cpp there fails with "Type validation failed", and Ollama credentials are not offered. Use a workflow for those.
 
-n8n keeps these credentials up to date itself, so any change you make to them is undone at the next start. To remove one, run the action again and uncheck its server.
+n8n keeps these credentials up to date itself, so any change you make to them is undone at the next start. To remove one, run the action again and uncheck its server. If a selected service loses its bridge address, n8n removes its credential and creates it again when the service is available. If you shared a removed credential with another project, share it again after it returns.
 
 #### Searching the web
 
 If you run **SearXNG** on this server, an AI Agent can search the web with it.
 
-1. With SearXNG running, run **Connect Local Services** and check **SearXNG**, leaving the servers you already use checked. n8n restarts.
+1. With SearXNG running and JSON enabled in its search formats, run **Connect Local Services** and check **SearXNG**, leaving the servers you already use checked. n8n restarts.
 2. In your workflow, click the **+** under the AI Agent's **Tool** and add **SearXNG**.
 3. Select the **SearXNG (StartOS)** credential.
 
