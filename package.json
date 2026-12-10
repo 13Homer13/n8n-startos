@@ -1,11 +1,7 @@
 {
   "name": "n8n-startos",
   "dependencies": {
-    "@start9labs/start-sdk": "4.1.0",
-    "llama-cpp-startos": "github:Start9Labs/llama-cpp-startos#next",
-    "ollama-startos": "github:Start9Labs/ollama-startos#next",
-    "strata-startos": "github:Start9-Community/strata-startos#next",
-    "vllm-startos": "github:Start9Labs/vllm-startos#next"
+    "@start9labs/start-sdk": "5.0.0"
   },
   "overrides": {
     "@start9labs/start-sdk": "$@start9labs/start-sdk"

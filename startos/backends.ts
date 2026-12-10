@@ -1,28 +1,8 @@
 import * as fs from 'node:fs/promises'
 import { FileHelper, T, z } from '@start9labs/start-sdk'
-import {
-  apiKeyHostId as llamaCppHostId,
-  apiPort as llamaCppPort,
-} from 'llama-cpp-startos/startos/utils'
-import {
-  apiHostId as ollamaHostId,
-  port as ollamaPort,
-} from 'ollama-startos/startos/utils'
-import {
-  apiHostId as strataHostId,
-  apiPort as strataPort,
-} from 'strata-startos/startos/utils'
-import {
-  apiHostId as vllmHostId,
-  apiPort as vllmPort,
-} from 'vllm-startos/startos/utils'
 import { sdk } from './sdk'
 
-// From searxng-startos: `mainHostId`, `uiPort` and `dependentUsername`. Not
-// imported, because that package brings in tor-startos, which is on start-sdk 5
-// and does not typecheck against ours.
-const searxngHostId = 'main'
-const searxngPort = 80
+// The username SearXNG's `dependentUsername` gives dependent services.
 const searxngUsername = 'dependent'
 
 type ReadMode = 'const' | 'once'
@@ -33,7 +13,12 @@ export type KnownBackend = {
   id: string
   title: string
   icon: string
-  /** The dependency's host id and the internal port of the binding we dial. */
+  /**
+   * The dependency's host id and the internal port of the binding we dial, as
+   * its `startos/utils.ts` (SearXNG: `interfaces.ts`) has them. Not imported:
+   * the build typechecks every sibling package, and one on another start-sdk
+   * major fails it.
+   */
   hostId: string
   internalPort: number
   /** Lowest version whose bridge address and key work the way we use them. */
@@ -59,8 +44,8 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     id: 'strata',
     title: 'Strata',
     icon: 'https://raw.githubusercontent.com/Start9-Community/strata-startos/master/icon.svg',
-    hostId: strataHostId,
-    internalPort: strataPort,
+    hostId: 'api',
+    internalPort: 8080,
     versionRange: '>=0.2.13:0',
     healthCheck: 'primary',
     keySource: 'public',
@@ -71,8 +56,8 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     id: 'llama-cpp',
     title: 'llama.cpp',
     icon: 'https://raw.githubusercontent.com/Start9Labs/llama-cpp-startos/master/icon.png',
-    hostId: llamaCppHostId,
-    internalPort: llamaCppPort,
+    hostId: 'api-key',
+    internalPort: 8080,
     // First release with the Bearer-gated API host and a published key.
     versionRange: '>=11960:1',
     healthCheck: 'primary',
@@ -84,8 +69,8 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     id: 'vllm',
     title: 'vLLM',
     icon: 'https://raw.githubusercontent.com/Start9Labs/vllm-startos/master/icon.svg',
-    hostId: vllmHostId,
-    internalPort: vllmPort,
+    hostId: 'api-multi',
+    internalPort: 8000,
     versionRange: '>=0.23.1-rc.0:13',
     healthCheck: 'primary',
     keySource: 'public',
@@ -96,8 +81,8 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     id: 'ollama',
     title: 'Ollama',
     icon: 'https://raw.githubusercontent.com/Start9Labs/ollama-startos/master/icon.svg',
-    hostId: ollamaHostId,
-    internalPort: ollamaPort,
+    hostId: 'api-multi',
+    internalPort: 11434,
     versionRange: '>=0.31.2:2',
     healthCheck: 'primary',
     keySource: 'none',
@@ -108,8 +93,8 @@ export const KNOWN_BACKENDS: readonly KnownBackend[] = [
     id: 'searxng',
     title: 'SearXNG',
     icon: 'https://raw.githubusercontent.com/Start9Labs/searxng-startos/master/icon.svg',
-    hostId: searxngHostId,
-    internalPort: searxngPort,
+    hostId: 'main',
+    internalPort: 80,
     // First release serving the JSON results n8n reads.
     versionRange: '>=2026.5.2:1',
     healthCheck: 'searxng',
