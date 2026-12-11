@@ -40,7 +40,7 @@ const backend = (b: KnownBackend) =>
         .const(effects)),
   })
 
-export const dependencies = KNOWN_BACKENDS.reduce<Dependencies<string>>(
+export const dependencies = KNOWN_BACKENDS.reduce(
   (dependencies, b) => dependencies.addDependency(backend(b)),
-  sdk.Dependencies.of(),
+  sdk.Dependencies.of() as Dependencies<string>,
 )
