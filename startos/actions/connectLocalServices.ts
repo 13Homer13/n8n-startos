@@ -107,7 +107,7 @@ export const connectLocalServices = sdk.Action.withInput(
         if (!(await supportsSearxngJson(address, key).catch(unreachable))) {
           throw new Error(
             i18n(
-              'SearXNG did not accept a JSON search. Enable JSON in its search formats, then try again.',
+              'SearXNG did not accept a JSON search. Add `json` to `search.formats` in SearXNG’s `settings.yml`, then try again.',
             ),
           )
         }

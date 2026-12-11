@@ -53,7 +53,7 @@ const dict = {
   'Web search': 36,
   '${title} (AI model)': 37,
   '${title} (web search)': 38,
-  'SearXNG did not accept a JSON search. Enable JSON in its search formats, then try again.': 39,
+  'SearXNG did not accept a JSON search. Add `json` to `search.formats` in SearXNG’s `settings.yml`, then try again.': 39,
 } as const
 
 /**

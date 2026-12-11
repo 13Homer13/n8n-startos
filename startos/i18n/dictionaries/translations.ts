@@ -41,7 +41,7 @@ export default {
     36: 'Búsqueda web',
     37: '${title} (modelo de IA)',
     38: '${title} (búsqueda web)',
-    39: 'SearXNG no aceptó una búsqueda en JSON. Habilita JSON en sus formatos de búsqueda y vuelve a intentarlo.',
+    39: 'SearXNG no aceptó una búsqueda en JSON. Añade `json` a `search.formats` en el archivo `settings.yml` de SearXNG y vuelve a intentarlo.',
   },
   de_DE: {
     0: 'n8n wird gestartet!',
@@ -83,7 +83,7 @@ export default {
     36: 'Websuche',
     37: '${title} (KI-Modell)',
     38: '${title} (Websuche)',
-    39: 'SearXNG hat keine JSON-Suche akzeptiert. Aktiviere JSON in den Suchformaten und versuche es erneut.',
+    39: 'SearXNG hat keine JSON-Suche akzeptiert. Füge `json` zu `search.formats` in der Datei `settings.yml` von SearXNG hinzu und versuche es erneut.',
   },
   pl_PL: {
     0: 'Uruchamianie n8n!',
@@ -125,7 +125,7 @@ export default {
     36: 'Wyszukiwanie w sieci',
     37: '${title} (model AI)',
     38: '${title} (wyszukiwanie w sieci)',
-    39: 'SearXNG nie przyjął wyszukiwania w formacie JSON. Włącz JSON w formatach wyszukiwania i spróbuj ponownie.',
+    39: 'SearXNG nie przyjął wyszukiwania w formacie JSON. Dodaj `json` do `search.formats` w pliku `settings.yml` SearXNG i spróbuj ponownie.',
   },
   fr_FR: {
     0: 'Démarrage de n8n !',
@@ -167,6 +167,6 @@ export default {
     36: 'Recherche web',
     37: '${title} (modèle d’IA)',
     38: '${title} (recherche web)',
-    39: 'SearXNG n’a pas accepté la recherche au format JSON. Activez JSON dans ses formats de recherche, puis réessayez.',
+    39: 'SearXNG n’a pas accepté la recherche au format JSON. Ajoutez `json` à `search.formats` dans le fichier `settings.yml` de SearXNG, puis réessayez.',
   },
 } satisfies Record<string, LangDict>
