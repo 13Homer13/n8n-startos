@@ -183,7 +183,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
             .catch(() => null)
 
           return denied === 404
-            ? { result: 'success', message: i18n('Webhooks are reachable') }
+            ? {
+                result: 'success',
+                message: i18n('The Webhooks listener is running'),
+              }
             : {
                 result: 'failure',
                 message: i18n(

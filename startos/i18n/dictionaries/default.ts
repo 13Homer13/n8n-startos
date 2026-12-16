@@ -39,13 +39,14 @@ const dict = {
   // interfaces.ts, main.ts — the interface and its daemon share this name
   'Webhooks': 23,
   'Incoming production webhooks. No editor and no sign-in page.': 24,
-  'Webhooks are reachable': 25,
+  'The Webhooks listener is running': 25,
   'The Webhooks listener is not refusing requests as it should, so it is not serving webhooks either': 26,
 
   // webhooksUrl.ts
   'Set Webhooks URL': 27,
   'Choose which Webhooks address n8n puts in the production webhook URLs it shows in the editor, so a copy of one works for the service calling in. The Web UI keeps its own address for the editor, the OAuth redirect and the links in emails. n8n restarts to apply the change.': 28,
   'Webhooks URL': 29,
+  'Besides production webhook URLs, n8n builds its form links, the resume and approval links of waiting workflows, MCP server URLs and test URLs from this address. The Webhooks interface answers only production webhooks, so those links stop working. Leave this unset while a workflow relies on any of them.': 34,
 
   // actions/clearWebhooksUrl.ts
   'Clear Webhooks URL': 30,

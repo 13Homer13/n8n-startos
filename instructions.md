@@ -55,7 +55,7 @@ Six StartOS actions are available under the service's **Actions** tab:
 - **Configure SMTP** — give n8n an email server (your StartOS system SMTP or a custom one). It enables the login screen's **"Forgot password"** reset and lets n8n email the user invitations above. Set it up if you want self-service password resets.
 - **Reset Owner Password** — locked out of the owner account with no email set up? Run this, and confirm, to get a freshly generated owner password (shown once — copy it, then sign in and change it in **Settings** if you like). It changes **only** the owner's password; every other user, workflow, and credential is left exactly as it was, and n8n keeps running.
 - **Enable Chat / Disable Chat** — shows or hides n8n's **Chat** section for every user. It is off on a new install and on after an update from n8n 2. Your chats are kept either way. n8n restarts when you run it. n8n has deprecated Chat and will remove it in n8n 4.
-- **Set Webhooks URL** — chooses which **Webhooks** interface address n8n puts in the production webhook URLs it shows in the editor. Use this after you have added a public address to the Webhooks interface. The Web UI keeps its own address for the editor, OAuth and emails. n8n restarts to apply the change.
+- **Set Webhooks URL** — chooses which **Webhooks** interface address n8n puts in the production webhook URLs it shows in the editor. Use this after you have added a public address to the Webhooks interface. The Web UI keeps its own address for the editor, OAuth and emails. n8n restarts to apply the change. Leave it unset if your workflows use forms, Wait-node resume or approval links, or MCP: n8n moves those links to the Webhooks address too, and the Webhooks interface does not serve them.
 - **Clear Webhooks URL** — stops advertising webhooks on a Webhooks address and goes back to the Web UI address. n8n restarts to apply the change. Nothing is unpublished and no workflow is changed.
 
 ## Accessing n8n remotely
@@ -83,8 +83,8 @@ Worth knowing:
 
 - **A domain exposes every active production webhook**, not only the one you had in mind. Each path is a credential of its own — treat it like a password.
 - **Existing webhook URLs keep working.** n8n matches an incoming webhook by path and method, never by host. Adding an interface moves nothing and re-registers nothing.
-- **The Webhooks interface serves `/webhook/` only.** Test webhooks (`/webhook-test/`), forms, and the editor are not available there — they stay on the Web UI.
-- **Rate limit:** 10 requests per second per client, burst 20. Bodies larger than 16 MB are refused.
+- **The Webhooks interface serves production webhooks (`/webhook/`) only.** Forms, Wait-node resume and approval links, MCP server triggers, test webhooks and the editor are not available there. Once you choose a Webhooks address, n8n builds the links for forms, resume and approval steps, MCP and tests from it as well, and those links stop working. If any workflow relies on them, leave the Webhooks URL unset.
+- **Rate limit:** 10 requests per second per client, burst 20. Requests over the limit get HTTP 429. Bodies larger than 16 MB are refused.
 - **A URL you already gave to an outside service will not update itself.** After changing the URL, copy the new one from the editor and update it on the external service's side.
 
 ### Testing privately
@@ -151,7 +151,7 @@ curl -X POST https://hooks.example.com/webhook/contact-form \
 
 Expected: whatever your workflow's last node returns (e.g. a JSON response, a 200 with an empty body, or a redirect). If the workflow is not activated or the path is wrong, n8n returns a JSON 404. If the path is right but the Webhooks interface is not reachable, you get a connection error.
 
-**To test privately** without publishing: use the Web UI address directly (it serves `/webhook/` too), or use the **Test workflow** button in the editor, which uses `/webhook-test/` on the Web UI address.
+**To test privately** without publishing: send the request to the Web UI address instead (it serves `/webhook/` too). To use a test URL from the editor, swap its Webhooks address for the Web UI address, as **Testing privately** above describes: the test URL the editor shows names the Webhooks address, which does not serve it.
 
 ### 5. Connect your website
 

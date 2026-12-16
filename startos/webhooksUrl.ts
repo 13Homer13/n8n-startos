@@ -4,6 +4,8 @@ import { sdk } from './sdk'
 import { webhooksHostId, webhooksInterfaceId } from './utils'
 
 // The address n8n puts in the production webhook URLs it shows in the editor.
+// n8n builds its form, Wait-resume, MCP and test URLs from it too, and the
+// Webhooks interface serves none of those.
 // Separate from the Web UI's own primary URL because the two answer to
 // different audiences: this one is copied into an outside service, and the
 // other is where a person signs in.
@@ -26,7 +28,9 @@ export const webhooksUrl = sdk.setupPrimaryUrl({
     description: i18n(
       'Choose which Webhooks address n8n puts in the production webhook URLs it shows in the editor, so a copy of one works for the service calling in. The Web UI keeps its own address for the editor, the OAuth redirect and the links in emails. n8n restarts to apply the change.',
     ),
-    warning: null,
+    warning: i18n(
+      'Besides production webhook URLs, n8n builds its form links, the resume and approval links of waiting workflows, MCP server URLs and test URLs from this address. The Webhooks interface answers only production webhooks, so those links stop working. Leave this unset while a workflow relies on any of them.',
+    ),
     allowedStatuses: 'any',
     group: null,
     visibility: 'enabled',

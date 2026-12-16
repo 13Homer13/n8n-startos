@@ -35,17 +35,18 @@
 
 ## Image and Container Runtime
 
-One upstream image, built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`. It comes out once upstream ships an image with a fixed store.
+Two images. n8n's upstream image is built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`. It comes out once upstream ships an image with a fixed store. The Webhooks listener runs the official nginx image, pinned by digest.
 
-| Property      | Value                      |
-| ------------- | -------------------------- |
-| Image         | `n8nio/n8n` + `Dockerfile` |
-| Architectures | x86_64, aarch64            |
-| Command       | The image's own entrypoint |
+| Property      | `n8n`                      | `webhooks-proxy`                  |
+| ------------- | -------------------------- | --------------------------------- |
+| Image         | `n8nio/n8n` + `Dockerfile` | `nginx:1.30.9-alpine` (by digest) |
+| Architectures | x86_64, aarch64            | x86_64, aarch64                   |
+| Command       | The image's own entrypoint | `nginx -g 'daemon off;'`          |
 
-| Subcontainer | Purpose                                  |
-| ------------ | ---------------------------------------- |
-| `n8n-sub`    | The only daemon — the one to `attach` to |
+| Subcontainer         | Purpose                                                   |
+| -------------------- | --------------------------------------------------------- |
+| `n8n-sub`            | n8n itself — the one to `attach` to                       |
+| `webhooks-proxy-sub` | The Webhooks listener; `assets/webhooks-nginx.conf` only  |
 
 One oneshot runs first: the volume arrives owned by root, and the image runs the application as an unprivileged user that has to own its own data directory.
 
@@ -120,6 +121,8 @@ A lightweight **nginx** sidecar on its own port forwards only the production web
 | Body cap           | 16,000,000 bytes   | ≤ n8n's `N8N_PAYLOAD_SIZE_MAX=16` (MiB); never accepts more    |
 | Read/send timeout  | 300 s              | A slow workflow is not cut off mid-response                     |
 
+A request over the rate gets `429`, and an oversized body `413`. Responses are not buffered, so a webhook in n8n's streaming response mode reaches the caller as n8n writes it.
+
 **Client address:** StartOS connects to the container from its own proxy address, not the client's. The nginx `realip` module extracts the real client IP from StartOS's `X-Forwarded-For` header (which the platform generates after stripping any client-supplied value), so the rate limiter enforces per-client. The forwarded `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Proto` headers are passed through to n8n unappended, keeping the single-hop chain that `N8N_PROXY_HOPS=1` expects.
 
 **Denied routes do not consume the rate-limit allowance.** The path guard runs in nginx's rewrite phase, before the rate limiter's preaccess phase.
@@ -139,7 +142,7 @@ The two are chosen independently:
 | Env var               | Source                                | Used for                                                        |
 | --------------------- | ------------------------------------- | --------------------------------------------------------------- |
 | `N8N_EDITOR_BASE_URL` | **Set Primary URL** (Web UI interface) | OAuth redirect, password-reset emails, editor links              |
-| `N8N_WEBHOOK_URL`     | **Set Webhooks URL** or falls back to the editor URL | Production webhook URLs shown in the editor |
+| `N8N_WEBHOOK_URL`     | **Set Webhooks URL** or falls back to the editor URL | Production webhook URLs shown in the editor; also form, Wait-resume and approval, MCP and test URLs |
 
 `N8N_WEBHOOK_URL` is the current name; the older `WEBHOOK_URL` still works but makes n8n log a deprecation warning on every start. n8n normalizes each itself — appending a trailing slash to the webhook base, stripping one from the editor base — so the same raw address is correct for both.
 
@@ -155,7 +158,7 @@ Install seeds the configuration with SMTP disabled. No credential is generated h
 
 **The owner account is created in the interface**, on first visit: n8n asks for an email address and a password, and that account owns the instance. Until it exists, the service is running and reachable but has nothing in it — and the password-reset action has nothing to reset.
 
-The daemon carries a generous grace period, because a first start initializes the database and generates the encryption key before it answers.
+The n8n daemon carries a generous grace period, because a first start initializes the database and generates the encryption key before it answers.
 
 ## Actions
 
@@ -216,9 +219,9 @@ Chooses which Webhooks interface address n8n puts in the production webhook URLs
 - **Cost:** the service restarts.
 - **Repeat safety:** idempotent, and pre-filled with the current choice. Built by `sdk.setupPrimaryUrl` with `fallback: false` — the form starts empty until the owner picks.
 - **Why it matters:** the webhook URLs n8n shows you to copy into an external service now use the Webhooks address, which you can publish publicly without publishing the editor. The Web UI keeps its own address for the editor, OAuth and emails.
-- **When not to use it:** if you have not added a public address to the Webhooks interface yet, leave this unset — n8n falls back to the Web UI URL, exactly as before.
+- **When not to use it:** if you have not added a public address to the Webhooks interface yet, leave this unset — n8n falls back to the Web UI URL, exactly as before. Leave it unset too while a workflow hands out form, Wait-resume or approval, or MCP links: n8n builds those from `N8N_WEBHOOK_URL` as well, and the Webhooks interface does not serve them. The action's warning says so.
 
-**Changing it is display-only.** n8n matches incoming webhooks by path and method, never by host. Existing webhook URLs keep working on every address the server publishes. Only the URL n8n shows you to copy changes.
+**It moves no endpoint.** n8n matches incoming webhooks by path and method, never by host. Existing webhook URLs keep working on every address the server publishes. What changes is every URL n8n builds from `N8N_WEBHOOK_URL`: the production webhook URLs the editor shows, and the form, Wait-resume and approval, MCP and test URLs listed under Limitations and Differences.
 
 ### Clear Webhooks URL
 
@@ -271,7 +274,7 @@ A restored instance comes back with the same workflows, the same credentials, th
 7. **Externally triggered workflows depend on the chosen URL being reachable** by whoever triggers them — the package publishes the address you choose, but cannot make a LAN address routable from the internet.
 8. **Changing the webhook or primary URL does not re-register existing webhooks** with the external services already holding the old URL.
 9. **The timezone is fixed to UTC**, so schedules are expressed in UTC.
-10. **The Webhooks interface serves `/webhook/` only.** Test webhooks (`/webhook-test/`), forms (`/form/`), waiting webhooks (`/webhook-waiting/`) and MCP routes (`/mcp/`) are not available on the Webhooks interface — they remain on the Web UI.
+10. **The Webhooks interface serves `/webhook/` only.** Test webhooks (`/webhook-test/`), forms (`/form/`, `/form-waiting/`), waiting webhooks (`/webhook-waiting/`) and MCP routes (`/mcp/`) get a 404 there and keep answering on the Web UI's addresses. n8n builds all of their URLs from `N8N_WEBHOOK_URL`, so once a Webhooks URL is chosen, the form links, Wait-node resume and "send and wait" approval links, MCP server URLs and test URLs it hands out name the Webhooks address and do not work. Workflows that rely on them need the Webhooks URL left unset.
 11. **The Webhooks health check proves the filter is active, not that n8n is reachable through it.** If n8n goes down, the Webhooks check may still pass (nginx is up) while forwarded requests 502.
 12. **Workflow owners remain responsible** for authentication, input validation, and what a workflow returns. The proxy enforces path restrictions and rate limits, not workflow logic.
 
@@ -281,7 +284,9 @@ A restored instance comes back with the same workflows, the same credentials, th
 
 ```yaml
 package_id: n8n
-image: n8nio/n8n
+images:
+  - n8nio/n8n # n8n
+  - nginx:1.30.9-alpine # webhooks-proxy, pinned by digest
 architectures:
   - x86_64
   - aarch64
