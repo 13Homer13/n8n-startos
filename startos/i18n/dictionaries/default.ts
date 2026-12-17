@@ -37,7 +37,7 @@ const dict = {
   'n8n restarts, and the Chat section disappears for every user. Saved chats are kept but not shown.': 22,
 
   // interfaces.ts, main.ts — the interface and its daemon share this name
-  'Webhooks': 23,
+  Webhooks: 23,
   'Incoming production webhooks. No editor and no sign-in page.': 24,
   'The Webhooks listener is running': 25,
   'The Webhooks listener is not refusing requests as it should, so it is not serving webhooks either': 26,

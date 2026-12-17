@@ -43,10 +43,10 @@ Two images. n8n's upstream image is built through the root `Dockerfile`: a tempo
 | Architectures | x86_64, aarch64            | x86_64, aarch64                   |
 | Command       | The image's own entrypoint | `nginx -g 'daemon off;'`          |
 
-| Subcontainer         | Purpose                                                   |
-| -------------------- | --------------------------------------------------------- |
-| `n8n-sub`            | n8n itself — the one to `attach` to                       |
-| `webhooks-proxy-sub` | The Webhooks listener; `assets/webhooks-nginx.conf` only  |
+| Subcontainer         | Purpose                                                  |
+| -------------------- | -------------------------------------------------------- |
+| `n8n-sub`            | n8n itself — the one to `attach` to                      |
+| `webhooks-proxy-sub` | The Webhooks listener; `assets/webhooks-nginx.conf` only |
 
 One oneshot runs first: the volume arrives owned by root, and the image runs the application as an unprivileged user that has to own its own data directory.
 
@@ -62,12 +62,12 @@ One volume, holding everything.
 
 Paths are relative to `/data`.
 
-| Path              | Written by  | Holds                                     |
-| ----------------- | ----------- | ----------------------------------------- |
-| `database.sqlite` | n8n         | Workflows, credentials, executions, users |
-| `.n8n/config`     | n8n         | The encryption key                        |
+| Path              | Written by  | Holds                                                           |
+| ----------------- | ----------- | --------------------------------------------------------------- |
+| `database.sqlite` | n8n         | Workflows, credentials, executions, users                       |
+| `.n8n/config`     | n8n         | The encryption key                                              |
 | `.n8n/storage/`   | n8n         | Workflow files, filesystem execution data, and chat attachments |
-| `config.json`     | The actions | The SMTP settings, primary URL and Chat switch |
+| `config.json`     | The actions | The SMTP settings, primary URL and Chat switch                  |
 
 **The encryption key is the important file.** Every credential in the database is encrypted with it, and it is generated on first start — so the database alone is not enough to recover anything. Both live on this volume, which is what makes the backup sufficient and also what makes it sensitive.
 
@@ -95,10 +95,10 @@ None.
 
 Two interfaces on separate hosts.
 
-| Interface | Id          | Type | Port | Host             | Description                                            |
-| --------- | ----------- | ---- | ---- | ---------------- | ------------------------------------------------------ |
-| Web UI    | `ui`        | ui   | 5678 | `ui-multi`       | The workflow editor, REST API, and everything else     |
-| Webhooks  | `webhooks`  | api  | 5680 | `webhooks-multi` | Production webhooks only — no editor, no sign-in page  |
+| Interface | Id         | Type | Port | Host             | Description                                           |
+| --------- | ---------- | ---- | ---- | ---------------- | ----------------------------------------------------- |
+| Web UI    | `ui`       | ui   | 5678 | `ui-multi`       | The workflow editor, REST API, and everything else    |
+| Webhooks  | `webhooks` | api  | 5680 | `webhooks-multi` | Production webhooks only — no editor, no sign-in page |
 
 The two are on separate hosts so that a public domain attached to Webhooks cannot accidentally appear on the Web UI binding. StartOS creates LAN addresses for both by default; public addresses are off until the owner enables them.
 
@@ -114,12 +114,12 @@ A lightweight **nginx** sidecar on its own port forwards only the production web
 
 **Limits:**
 
-| Limit              | Value              | Reasoning                                                      |
-| ------------------ | ------------------ | -------------------------------------------------------------- |
-| Rate               | 10 req/s per client | n8n has no built-in webhook rate limit                         |
-| Burst              | 20                 | Allows short spikes without queuing                             |
-| Body cap           | 16,000,000 bytes   | ≤ n8n's `N8N_PAYLOAD_SIZE_MAX=16` (MiB); never accepts more    |
-| Read/send timeout  | 300 s              | A slow workflow is not cut off mid-response                     |
+| Limit             | Value               | Reasoning                                                   |
+| ----------------- | ------------------- | ----------------------------------------------------------- |
+| Rate              | 10 req/s per client | n8n has no built-in webhook rate limit                      |
+| Burst             | 20                  | Allows short spikes without queuing                         |
+| Body cap          | 16,000,000 bytes    | ≤ n8n's `N8N_PAYLOAD_SIZE_MAX=16` (MiB); never accepts more |
+| Read/send timeout | 300 s               | A slow workflow is not cut off mid-response                 |
 
 A request over the rate gets `429`, and an oversized body `413`. Responses are not buffered, so a webhook in n8n's streaming response mode reaches the caller as n8n writes it.
 
@@ -139,9 +139,9 @@ A request over the rate gets `429`, and an oversized body `413`. Responses are n
 
 The two are chosen independently:
 
-| Env var               | Source                                | Used for                                                        |
-| --------------------- | ------------------------------------- | --------------------------------------------------------------- |
-| `N8N_EDITOR_BASE_URL` | **Set Primary URL** (Web UI interface) | OAuth redirect, password-reset emails, editor links              |
+| Env var               | Source                                               | Used for                                                                                            |
+| --------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `N8N_EDITOR_BASE_URL` | **Set Primary URL** (Web UI interface)               | OAuth redirect, password-reset emails, editor links                                                 |
 | `N8N_WEBHOOK_URL`     | **Set Webhooks URL** or falls back to the editor URL | Production webhook URLs shown in the editor; also form, Wait-resume and approval, MCP and test URLs |
 
 `N8N_WEBHOOK_URL` is the current name; the older `WEBHOOK_URL` still works but makes n8n log a deprecation warning on every start. n8n normalizes each itself — appending a trailing slash to the webhook base, stripping one from the editor base — so the same raw address is correct for both.
@@ -244,10 +244,10 @@ One task, and it never holds the service.
 
 Two checks, one per daemon.
 
-| Check            | Displayed as | Method                        | Grace | Proves                                                        |
-| ---------------- | ------------ | ----------------------------- | ----- | ------------------------------------------------------------- |
-| `primary`        | "Web Interface" | `/healthz/readiness` on 5678 | 60s   | n8n is up, database migrated, app initialized                  |
-| `webhooks-proxy` | "Webhooks"   | `GET /` on 5680, requires 404 | 30s   | nginx is listening and applying the deny-by-default rules      |
+| Check            | Displayed as    | Method                        | Grace | Proves                                                    |
+| ---------------- | --------------- | ----------------------------- | ----- | --------------------------------------------------------- |
+| `primary`        | "Web Interface" | `/healthz/readiness` on 5678  | 60s   | n8n is up, database migrated, app initialized             |
+| `webhooks-proxy` | "Webhooks"      | `GET /` on 5680, requires 404 | 30s   | nginx is listening and applying the deny-by-default rules |
 
 The primary check passes only after n8n has opened and migrated its database and initialized the web interface.
 
