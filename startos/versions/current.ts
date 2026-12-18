@@ -1,7 +1,7 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.6.5:1',
+  version: '3.6.6:1',
   releaseNotes: {
     en_US: `**Webhooks on an address of their own**
 
@@ -61,7 +61,7 @@ L'écouteur Webhooks n'autorise que \`/webhook/\` et répond à tout le reste pa
   },
   migrations: {
     // No data conversion: `webhooksUrl` is optional in the config model and
-    // picks up its default on the next merge, so a config written by 3.6.5:0
+    // picks up its default on the next merge, so a config written by 3.6.6:0
     // loads as it stands and advertises the webhooks on the Web UI address
     // until the owner chooses otherwise.
     up: async ({ effects }) => {},
