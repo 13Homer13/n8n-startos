@@ -25,8 +25,8 @@ const dict = {
   // primaryUrl.ts, init/primaryUrlTask.ts
   'Set Primary URL': 12,
   'Primary URL': 13,
-  'Choose which of your n8n addresses n8n should treat as primary. It is used for the webhook URLs shown in the editor and registered with external services, and for the links in the emails n8n sends.': 14,
-  'Choose the address n8n puts in webhook URLs and in the links of the emails it sends': 16,
+  'Choose which Web UI address n8n should treat as its own. It is used for the links in the emails n8n sends, for the OAuth redirect URL you register with a provider, and for the webhook URLs shown in the editor unless you have chosen a Webhooks address instead.': 14,
+  'Choose the address n8n uses for the links in its emails and, until you choose a Webhooks address, for your webhook URLs': 16,
 
   // actions/toggleChat.ts
   'Enable Chat': 17,
@@ -54,6 +54,25 @@ const dict = {
   '${title} (AI model)': 37,
   '${title} (web search)': 38,
   'SearXNG did not accept a JSON search. Add `json` to `search.formats` in SearXNG’s `settings.yml`, then try again.': 39,
+
+  // interfaces.ts, main.ts — the interface and its daemon share this name
+  Webhooks: 40,
+  'Incoming production webhooks. No editor and no sign-in page.': 41,
+  'The Webhooks listener is running': 42,
+  'The Webhooks listener is not refusing requests as it should, so it is not serving webhooks either': 43,
+
+  // webhooksUrl.ts
+  'Set Webhooks URL': 44,
+  'Choose which Webhooks address n8n puts in the production webhook URLs it shows in the editor, so a copy of one works for the service calling in. The Web UI keeps its own address for the editor, the OAuth redirect and the links in emails. n8n restarts to apply the change.': 45,
+  'Webhooks URL': 46,
+  'Besides production webhook URLs, n8n builds its form links, the resume and approval links of waiting workflows, MCP server URLs and test URLs from this address. The Webhooks interface answers only production webhooks, so those links stop working. Leave this unset while a workflow relies on any of them.': 47,
+
+  // actions/clearWebhooksUrl.ts
+  'Clear Webhooks URL': 48,
+  'Stop advertising the webhooks on a Webhooks address and go back to the Web UI address. n8n restarts to apply the change.': 49,
+  'n8n is already advertising its webhooks on the Web UI address, so there is nothing to clear.': 50,
+
+  'If the webhook address changes, external services may keep calling the old address even after n8n restarts. Check which address each service uses before removing the old one.': 51,
 } as const
 
 /**
